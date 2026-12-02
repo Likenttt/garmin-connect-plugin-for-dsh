@@ -693,6 +693,9 @@ function parseAuthenticationOptions(
   const options: ParsedArgs = { verbose: false }
   while (args.length > 0) {
     const flag = args.shift()
+    if (flag === '--') {
+      continue
+    }
     if (flag === config.booleanFlag && !booleanEnabled) {
       booleanEnabled = true
       continue
@@ -726,8 +729,7 @@ function parseCanaryArgs(argv: string[]): {
   let verbose = false
   while (args.length > 0) {
     const flag = args.shift()
-    if (flag === '--verbose' && !verbose) {
-      verbose = true
+    if (flag === '--') {
       continue
     }
     if (flag !== '--region' || region !== undefined) {
