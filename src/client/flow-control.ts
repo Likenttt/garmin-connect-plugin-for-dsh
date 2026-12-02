@@ -2,7 +2,10 @@ import {
   parseGarminAuthBeginRpcResult,
   parseGarminAuthCancelRpcResult,
   parseGarminAuthStatusRpcResult,
+  parseGarminAuthVerifyRpcResult,
+  type GarminAuthVerifyResult,
   type GarminAuthBeginResult,
+  type GarminAuthPublicStatus,
   type GarminAuthRegion,
 } from './protocol'
 
@@ -11,7 +14,8 @@ const LEGACY_CHANNEL = '/garmin-auth'
 const CONFIG_RETRY_MS = 500
 const CONFIG_WAIT_MS = 10_000
 
-type GarminAuthEndpoint = 'account' | 'begin' | 'status' | 'cancel'
+type GarminAuthBeginEndpoint = 'begin' | 'begin-cdp'
+type GarminAuthEndpoint = 'account' | GarminAuthBeginEndpoint | 'status' | 'cancel' | 'verify'
 type GarminAuthChannel = typeof API_CHANNEL | typeof LEGACY_CHANNEL
 
 interface RpcCaller {
@@ -76,18 +80,19 @@ export async function beginGarminAuthAfterConfigSave(
   rpc: RpcCaller,
   payload: { accountId: string; expectedRegion: GarminAuthRegion; expectedRevision: string },
   signal: AbortSignal,
+  endpoint: GarminAuthBeginEndpoint = 'begin',
 ): Promise<GarminAuthBeginResult> {
   const deadline = Date.now() + CONFIG_WAIT_MS
   for (;;) {
     let result: GarminAuthBeginResult
     try {
       result = parseGarminAuthBeginRpcResult(
-        await callGarminAuthRpc(rpc, 'begin', payload, signal),
+        await callGarminAuthRpc(rpc, endpoint, payload, signal),
       )
     } catch (error) {
       // During a volatile restart both Host routes can briefly be absent.
       // Never retry another transport failure: the begin may have reached Host.
-      if (signal.aborted || !isMissingBeginRoute(error)) throw error
+      if (signal.aborted || !isMissingBeginRoute(error, endpoint)) throw error
       if (Date.now() >= deadline || !await waitForConfigRetry(signal)) {
         return { success: false, code: 'stale_config' }
       }
@@ -100,9 +105,43 @@ export async function beginGarminAuthAfterConfigSave(
   }
 }
 
-function isMissingBeginRoute(error: unknown): boolean {
-  return isMissingRoute(error, API_CHANNEL, 'begin')
-    || isMissingRoute(error, LEGACY_CHANNEL, 'begin')
+/** Wait for the exact saved Personal configuration before verifying its credential. */
+export async function verifyGarminPersonalConnection(
+  rpc: RpcCaller,
+  payload: { accountId: string; expectedRegion: GarminAuthRegion; expectedRevision: string },
+  signal: AbortSignal,
+): Promise<GarminAuthVerifyResult> {
+  const deadline = Date.now() + CONFIG_WAIT_MS
+  for (;;) {
+    let result: GarminAuthVerifyResult
+    try {
+      result = parseGarminAuthVerifyRpcResult(await callGarminAuthRpc(rpc, 'verify', payload, signal))
+    } catch (error) {
+      if (signal.aborted || (!isMissingRoute(error, API_CHANNEL, 'verify')
+        && !isMissingRoute(error, LEGACY_CHANNEL, 'verify'))) throw error
+      if (Date.now() >= deadline || !await waitForConfigRetry(signal)) {
+        return { success: false, code: 'stale_config' }
+      }
+      continue
+    }
+    if (result.success || result.code !== 'stale_config' || Date.now() >= deadline) return result
+    if (!await waitForConfigRetry(signal)) return result
+  }
+}
+
+function isMissingBeginRoute(
+  error: unknown,
+  endpoint: GarminAuthBeginEndpoint,
+): boolean {
+  return isMissingRoute(error, API_CHANNEL, endpoint)
+    || isMissingRoute(error, LEGACY_CHANNEL, endpoint)
+}
+
+/** CDP is an explicit recovery action, never the default authentication path. */
+export function canOfferCdpFallback(
+  status: GarminAuthPublicStatus | undefined,
+): status is 'in_progress' | 'failed' | 'expired' {
+  return status === 'in_progress' || status === 'failed' || status === 'expired'
 }
 
 function waitForConfigRetry(signal: AbortSignal): Promise<boolean> {

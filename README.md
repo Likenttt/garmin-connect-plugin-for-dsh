@@ -1,19 +1,19 @@
 # dsh-plugin-garmin-connect
 
-> A TypeScript-based Garmin Connect plugin and MCP server with **secure browser-based MFA**, built for DeepSeek Harness and designed to work with other AI agents.
+> A TypeScript-based Garmin Connect plugin and MCP server with **official Personal API and secure browser-based MFA**, built for DeepSeek Harness and designed to work with other AI agents.
 
 [![npm version](https://img.shields.io/npm/v/dsh-plugin-garmin-connect.svg?logo=npm)](https://www.npmjs.com/package/dsh-plugin-garmin-connect)
 [![npm downloads](https://img.shields.io/npm/dm/dsh-plugin-garmin-connect.svg?logo=npm)](https://www.npmjs.com/package/dsh-plugin-garmin-connect)
 [![CI](https://github.com/Likenttt/garmin-connect-plugin-for-dsh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Likenttt/garmin-connect-plugin-for-dsh/actions/workflows/ci.yml)
 [![Test Report](https://img.shields.io/badge/test_report-view-blue.svg)](TEST_REPORT.md)
-[![Node.js](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](https://nodejs.org)
+[![Node.js](https://img.shields.io/badge/node-%5E20.19%20%7C%20%3E%3D22.13-brightgreen.svg)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 English | **[简体中文](README.zh-CN.md)** | **[Test Report](TEST_REPORT.md)** | **[Changelog](CHANGELOG.md)**
 
 **Developed by Li Erniu (李二牛), connecting Garmin training to your AI assistant.**
 
-This open-source DeepSeek Harness plugin and MCP connector support Garmin China and International accounts. Explore full activities and splits, sleep, heart rate and HRV with AI, then create or delete workouts or cancel calendar entries after your confirmation.
+This open-source DeepSeek Harness plugin and MCP connector support Garmin China and International accounts. Explore full activities and splits, sleep, heart rate and HRV with AI, then create, schedule or delete workouts or cancel calendar entries after your confirmation.
 
 **You control your account. Your password is not shared with AI.** With the recommended Garmin browser sign-in, passwords and verification codes are entered only on Garmin’s official page, not given to AI or the developer. Session credentials are stored locally with restricted file permissions. Authorized fitness and health queries return data to your chosen AI client for analysis.
 
@@ -54,7 +54,7 @@ This open-source DeepSeek Harness plugin and MCP connector support Garmin China 
 
 | Icon | App | What it does |
 |---|---|---|
-| [<img src="https://wristtale.com/static/favicons/apple-touch-icon.png" width="32" height="32" alt="WristTale" />](https://wristtale.com) | [WristTale](https://wristtale.com) | Read TXT and Markdown on your Garmin watch |
+| [<img src="https://wristtale.com/static/favicons/apple-touch-icon.png" width="32" height="32" alt="WristTale" />](https://wristtale.com) | [WristTale](https://wristtale.com) | Read TXT and Markdown on your [Garmin](https://wristtale.com/en/garmin-txt-reader), [Apple](https://wristtale.com/en/apple-watch-reader), and [Android](https://wristtale.com/en/android-watch-reader) watch |
 | [<img src="https://jiake.app/app-icon.png" width="32" height="32" alt="JiaKe.app" />](https://jiake.app) | [JiaKe.app](https://jiake.app) | Turn Garmin screenshots into polished assets |
 | [<img src="https://gamerasnap.com/static/images/appicon.png" width="32" height="32" alt="GameraSnap" />](https://gamerasnap.com) | [GameraSnap](https://gamerasnap.com) | Control your phone camera from your Garmin watch |
 | [<img src="https://wristalbum.wristtale.com/app-icon.svg" width="32" height="32" alt="WristAlbum" />](https://wristalbum.wristtale.com) | [WristAlbum](https://wristalbum.wristtale.com) | Keep a private photo album on your Garmin |
@@ -69,15 +69,21 @@ This plugin connects [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-
 
 ### Registered Tools
 
-Version 0.1.17 registers **26 tools**. Twenty-two provide queries or local advice without writing;
-`download_garmin_activity_fit` writes one local file on the MCP/dsh host. Creating or deleting
+Version **0.1.21 registers 30 tools in Harness** (including `list_garmin_accounts`) and **31 tools in shared-workspace MCP** (also including `open_garmin_workspace`). The selected account's provider determines which operations are available.
+Legacy single-account Connect MCP retains **29 tools**. Of those base tools, twenty-four provide queries or local advice without writing;
+`download_garmin_activity_fit` writes one local file on the MCP/dsh host. Creating, scheduling or deleting
 a workout and cancelling a calendar entry change Garmin data after explicit confirmation.
+Legacy Personal MCP servers expose **15 compatible tools** for Garmin reads,
+local FIT downloads and local coaching knowledge. Harness and shared-workspace MCP
+keep stable tool catalogs and route each call by the selected account’s capabilities.
 The 13 recovery and training tools introduced in 0.1.14 depend on
 the published maintained SDK through an exact npm alias; see
 [Maintained SDK dependency](#maintained-sdk-dependency).
 
 | Tool | Description | Example Args |
 |---|---|---|
+| `list_garmin_accounts` | Find stable account IDs by account note; available in Harness and shared-workspace MCP | `{"limit": 20}` |
+| `open_garmin_workspace` | Get a one-use link to the local management page; shared-workspace MCP only | `{}` |
 | `get_garmin_activities` | Fetch recent activities (runs, rides, swims…) with full detail by default; `compact` is optional | `{"limit": 5}` |
 | `get_garmin_sleep` | Sleep score, duration, and stage breakdown for a date or range | `{"startDate": "2023-10-01", "endDate": "2023-10-02"}` |
 | `get_garmin_steps` | Step totals for a date or range; goal/distance appear only when Garmin supplies them | `{"startDate": "2023-10-01"}` |
@@ -87,7 +93,8 @@ the published maintained SDK through an exact npm alias; see
 | `get_garmin_profile` | User profile summary | `{}` or omit |
 | `get_running_skill_advice` | Explain 8 workout types and 4 training philosophies, or collect the mandatory intake for personalized coaching | `{"mode": "explain", "query": "Daniels", "language": "en"}` |
 | `download_garmin_activity_fit` | Download an activity's original archive and safely extract its single FIT file to the account directory under the configured host parent | `{"activityId": 123456789}` |
-| `create_garmin_workout` | Preview a structured workout; create it only after explicit confirmation | `{"name": "Threshold 3×8min", "steps": [...]}` |
+| `create_garmin_workout` | Preview and confirm a structured workout; optionally schedule it on `scheduleDate` | `{"name": "Threshold 3×8min", "steps": [...], "scheduleDate": "2026-10-24"}` |
+| `schedule_garmin_workout` | Preview and confirm a calendar date for an existing workout | `{"workoutId": "123456", "date": "2026-10-24"}` |
 
 #### Recovery and training tools (introduced in 0.1.14)
 
@@ -109,30 +116,83 @@ These tools are shared by DSH and MCP and map directly to the maintained SDK:
 | `get_garmin_race_predictions` | `getRacePredictions` | Latest predictions for the authenticated account; `{}` |
 | `get_garmin_race_predictions_range` | `getRacePredictionsRange` | Prediction history; `{"startDate":"2026-10-09","endDate":"2026-10-15","aggregation":"daily"}` |
 
+#### Blood oxygen and respiration (introduced in 0.1.18)
+
+These read-only tools are shared by DSH and MCP and use the maintained SDK's authenticated
+HTTP transport. They preserve the complete service response, including available summary
+fields, descriptors and time series:
+
+| Tool | Client method | Data and example arguments |
+|---|---|---|
+| `get_garmin_spo2` | `getSpO2Data` | Daily blood oxygen (SpO₂) data; `{"date":"2026-10-20"}` |
+| `get_garmin_respiration` | `getRespirationData` | Daily respiration data; `{"date":"2026-10-20"}` |
+
+Ask, for example: “Show my blood oxygen and respiration records for October 20, 2026.”
+Both tools take a single `date`; no range parameter is accepted. Availability depends on the
+selected account, date and recorded device data. Missing fields, `null` and empty arrays stay
+missing; they are not converted to zero. Update the plugin/MCP server and reconnect before
+using these tools, then check the actual tool schemas.
+
+On 2026-10-21, existing China and International sessions passed the shared DSH/MCP
+read checks, and all four new-tool calls succeeded in a real Harness desktop
+conversation using the local release candidate. The International account returned
+blood oxygen and respiration records; the China account returned successful responses
+with no measurements on the tested dates. See the
+[verification record](docs/testing/spo2-respiration-session-2026-10-21.md).
+
 Daily tools use `date`, defaulting to the host's current local date. Range tools
 use inclusive `startDate` and `endDate`; the start defaults to today and the end
 defaults to the start. Race prediction history accepts `aggregation: "daily"`
 (default) or `"monthly"`, with a maximum calendar span of 366 days. Inputs must
-be real calendar dates in `YYYY-MM-DD` format. The SDK's response fields, device
+be real calendar dates in `YYYY-MM-DD` format. The service response fields, device
 maps, unknown fields and complete time series are retained. `null` and empty
 arrays are valid no-data results, not authentication failures.
 
-When multiple Harness accounts are configured, add the stable account ID shown
-in settings as the tool's `account` argument. With only one configured account,
+When multiple Harness accounts are configured, find the stable account ID with
+`list_garmin_accounts` and use it as the tool's `account` argument. With only one configured account,
 the parameter can be omitted. Display aliases and regions help identify
 accounts but do not change their IDs. This also applies to all recovery tools,
-for example `{"account":"personal","date":"2026-10-15"}`. Standalone MCP uses
-the account configured for its process; select the corresponding MCP server
-instead of adding an `account` argument.
+for example `{"account":"personal","date":"2026-10-15"}`. The
+shared-workspace MCP mode uses `accountId` from `list_garmin_accounts` instead.
+Legacy standalone MCP uses the account configured for its process; select the
+corresponding MCP server instead of adding an account-selection argument.
 
 Workout creation is a two-call flow. The preview response includes a one-time
 `confirmationId`; after the user approves the unchanged preview, call the tool
 again with the same definition, `confirmed: true`, and that `confirmationId`.
 An ID expires after 10 minutes and cannot be reused.
 
+### Schedule a workout (0.1.20)
+
+With a Connect web-session account, you can ask: “Create this workout and arrange it
+for 2026-10-24” or “Schedule workout 123456 for 2026-10-24.” Personal API accounts
+remain read-only. This capability is available in 0.1.20.
+
+- **New workout:** add optional `scheduleDate: "2026-10-24"` to
+  `create_garmin_workout`. One preview covers both the workout and its date; after
+  explicit approval, repeat the unchanged inputs with `confirmed: true` and the
+  returned `confirmationId`. Without `scheduleDate`, creation saves only to the library.
+- **Existing workout:** preview `schedule_garmin_workout` with `workoutId` and `date`,
+  then confirm the same account, workout and date with `confirmed: true` and the
+  one-use `confirmationId`. Changing any of them requires a fresh preview and approval.
+- **Result:** a successful calendar write is “scheduled, waiting for Garmin Connect
+  sync.” The plugin does not trigger watch synchronization or confirm delivery to
+  the watch. Scheduling adds a new calendar entry; moving or cancelling an existing
+  entry is a separate, explicitly requested operation.
+
+If the workout is created but scheduling fails, retain the returned `workoutId`.
+Read the target date with `get_garmin_scheduled_workouts`; if scheduling is still
+needed, preview and confirm only `schedule_garmin_workout`. Do not repeat creation.
+Read back any uncertain write outcome before another attempt.
+
+The development candidate passed a real Harness desktop check with the China main
+account: both creation with a date and scheduling an existing template succeeded.
+The test template and both calendar entries were removed afterward; the original
+42 library entries were preserved. See the [verification record](docs/testing/workout-scheduling-harness-2026-10-22.md).
+
 ### Workout deletion and calendar cancellation (0.1.17)
 
-Version 0.1.17 adds three workout management tools, bringing the total to **26**:
+Version 0.1.17 introduced these three workout management tools (26 tools in that release):
 
 Both write operations passed a live Harness desktop check with the China account; see the [workout management verification record](docs/testing/workout-management-harness-2026-10-18.md) (Chinese).
 
@@ -200,6 +260,30 @@ definition or coaching inference is not misrepresented as comparative proof.
 
 ## Quick Start
 
+Version **0.1.21** targets DSH `0.2.2-rc.1`, retains older version
+ranges, and allows future `0.x` client SDK versions (including RCs) through the
+Host's version check. Older plugin builds declare `<0.2.2-0` and require this
+update to load in newer DSH. SDK upgrades do not require older Host
+users to upgrade. Future releases are accepted on a best-effort basis: breaking
+API changes still require adaptation, and DSH `1.x`, Cordis `5.x`, and React
+`19.x` remain outside the declared ranges. See the
+[compatibility record](docs/testing/harness-compatibility-2026-11-05.md) for validation and limits.
+
+Version **0.1.21** also adds a native **Garmin workspace**.
+Open a conversation and use the bottom-right launcher for Accounts, Timeline,
+Notes and My Training tabs. Its dynamic account catalog has no fixed account
+count limit and imports existing IDs and sessions once. Add, edit, sign in and
+archive connections from Accounts; SDK connections are loaded on demand. Notes and the
+pinned personal-account preference persist in local SQLite, with Markdown/JSON
+note exports. **Check all connections** shows progress and per-account results and can be cancelled.
+Garmin profile photos appear in Accounts and Timeline, with account-note initials as a fallback;
+the workspace uses a blue triangle icon. See the [desktop verification record](docs/testing/coach-panel-harness-2026-11-05.md).
+
+The same account catalog, timelines and notes are available in an on-demand
+local browser page and shared-workspace MCP mode. Account labels are free-form
+notes; no particular relationship or role is assumed. See
+[Shared local workspace](#shared-local-workspace-0121).
+
 ### 1. Install this plugin — from the npm registry (recommended)
 
 ```bash
@@ -239,6 +323,91 @@ The web UI starts at `http://127.0.0.1:3080` by default. If you launch Harness v
 
 ### 3. Configure the Garmin account when you are ready to sign in
 
+Choose the connection method per account. The existing browser flow below remains
+available; the new Personal API option is described separately here.
+
+#### Official Personal API (introduced in 0.1.19)
+
+**Available in 0.1.19.** The plugin uses the separately maintained
+[connect-personal-api-ts](https://github.com/Likenttt/connect-personal-api-ts)
+implementation based on Garmin's official Python client. The SDK is published on
+official npm as [@likenttt/connect-personal-api-ts@0.1.0](https://www.npmjs.com/package/@likenttt/connect-personal-api-ts/v/0.1.0).
+It is bundled with the plugin, so plugin users do not need to install another package.
+The SDK exchanges a Personal API key for a token and reads supported resources.
+
+In **Garmin 工作台 → 账号 → 添加账号**, choose **Personal API**, select China or International,
+enter an account note and a Key created in that region, save, then select **Check connection**
+(`检查连接`). No email or Garmin password is required. Choose mainland `.cn` or
+international `.com` explicitly. Changing an existing
+Personal account's region requires a replacement Key from the new region.
+Saved keys are not returned to the settings form or AI tools.
+The [real Harness desktop screenshot](docs/assets/personal-api-guide/global-06-harness-connected.png)
+and [desktop acceptance report](docs/testing/personal-api-harness-desktop-2026-10-22.md) record
+six successful reads in the release candidate: five using Personal API and one using the
+existing mainland web session. Saved settings survived a restart and connection verification passed again.
+
+For standalone MCP, use the released package:
+
+```json
+{
+  "mcpServers": {
+    "garmin-personal": {
+      "command": "npx",
+      "args": ["-y", "--registry=https://registry.npmjs.org/", "--package", "dsh-plugin-garmin-connect@0.1.22", "garmin-connect-mcp"],
+      "env": {
+        "GARMIN_PROVIDER": "personal",
+        "GARMIN_ACCOUNT": "my-garmin",
+        "GARMIN_ALIAS": "My Garmin International",
+        "GARMIN_REGION": "global",
+        "GARMIN_PERSONAL_API_KEY_FILE": "/absolute/private/path/garmin-personal.key"
+      }
+    }
+  }
+}
+```
+
+The key file contains only the key and must be private to its owner. An explicit
+`GARMIN_PERSONAL_API_KEY` environment variable is also supported; keep real keys
+out of shared JSON, source control, screenshots, and AI conversations.
+`GARMIN_USERNAME` and browser session variables are unnecessary for this provider.
+`GARMIN_ALIAS` is the display name; `GARMIN_ACCOUNT` is the stable machine ID.
+Neither is an email address. Standalone MCP keeps an explicit region setting:
+`GARMIN_REGION=global` selects `personal.connectapi.garmin.com`;
+`GARMIN_REGION=cn` selects `personal.connectapi.garmin.cn`. Match the region to
+where the key was created. Personal authentication errors never silently select
+a browser session or send the key to the other region.
+
+Personal API covers supported **reads**, including HRV and SpO2. Respiration is
+limited to available daily/sleep summaries. Workout creation/deletion and calendar
+changes still require a separate **Connect web session (existing method)** account;
+Personal does not provide those operations or Webhooks. Although the existing
+method uses Garmin's official sign-in page, its web-session data access is not
+Personal API authorization. See the
+[illustrated guide and results (Chinese)](docs/guides/garmin-personal-api-guide.zh-CN.md)
+and [Garmin's official instructions](https://developer.garmin.com/gc-developer-program/personal/personal-api/).
+
+**Status update (2026-11-02):** mainland Personal API is available, and DSH settings
+now allow creating and verifying China-region Personal accounts against
+`personal.connectapi.garmin.cn`. The HTTP 526 observation from 2026-10-22 remains a
+historical result in the [endpoint test report (Chinese)](docs/research/personal-api-endpoint-test-report-2026-10-22.md).
+Regional credentials remain separate and never fall back across regions.
+
+For SDK maintenance, update the independently committed source with
+`npm run sync:personal-sdk -- /absolute/path/to/connect-personal-api-ts`.
+The bundled snapshot records its source commit, file hashes and attribution.
+
+#### Browser Connect configuration
+
+In **0.1.21**, use **Garmin 工作台 → 账号 → 添加账号**.
+The dynamic catalog replaces the fixed slots, preserves imported sessions, and
+supports **保存账号** or **保存并登录**. The old settings page redirects account
+management to the workspace. Use a free-form account note and enter this account's email;
+there is no fixed account-count limit.
+
+##### Legacy settings (0.1.20 and earlier)
+
+The five-slot instructions below apply only to `0.1.20` and earlier.
+
 The Harness plugin can be installed and started without a Garmin email. In the
 local Harness **Plugins** page, open **dsh-plugin-garmin-connect** and use
 **Garmin 账号配置** and click **+** to add accounts as needed, up to five. Choose
@@ -253,7 +422,9 @@ there. Every account has an independent session and a stable account ID shown
 in settings. With multiple accounts configured, pass that ID as the tool's
 `account` argument so the plugin reads or writes the intended account.
 
-For CLI, MCP, or headless use, configure the account through environment
+##### Legacy environment configuration
+
+For the legacy single-account CLI, MCP, or headless mode, configure the account through environment
 variables (or your launcher's secret store). Keep `.env` out of version control.
 The local Web MFA flow saves an owner-only DI session file after explicit
 profile confirmation. It never saves the password, MFA code, or CAPTCHA
@@ -275,7 +446,7 @@ dependency rather than your current directory. The plugin loads the workspace
 
 | Variable | Required | Description |
 |---|---|---|
-| `GARMIN_USERNAME` | CLI/MCP | Garmin account email; Harness users can instead save it in the plugin settings after installation |
+| `GARMIN_USERNAME` | Browser CLI/MCP | Garmin account email; Harness users can instead save it in the plugin settings after installation. Not needed for Personal API |
 | `GARMIN_ACCOUNT` | ❌ | Lowercase local alias used for the implicit Web/CLI/MCP session path (`default` when omitted) |
 | `GARMIN_PASSWORD` | ✅* | Legacy direct-login password; do not use this for the interactive MFA setup below |
 | `GARMIN_SESSION_TOKEN` | ✅* | Inline pre-authenticated token (supported, but the session file is safer) |
@@ -287,7 +458,7 @@ dependency rather than your current directory. The plugin loads the workspace
 | `GARMIN_LOG_LEVEL` | ❌ | `debug` \| `info` \| `warn` \| `error` |
 | `GARMIN_ACTIVITY_DETAIL` | ❌ | `full` (default; preserves available expanded activity-list fields, including lap counts and split summaries when Garmin supplies them; may include precise route/location) or `compact` (smaller output). Credentials and unrelated account/social identifiers are filtered. |
 
-> \* Normal data access needs one of `GARMIN_PASSWORD`, `GARMIN_SESSION_TOKEN`,
+> \* Browser Connect data access needs one of `GARMIN_PASSWORD`, `GARMIN_SESSION_TOKEN`,
 > or `GARMIN_SESSION_TOKEN_FILE`. The local Web, `auth:serve`, and
 > standalone MCP flows may start without one and create the implicit account
 > session file. The account email is still needed before starting authentication;
@@ -307,6 +478,10 @@ dependency rather than your current directory. The plugin loads the workspace
 > paste a token into an AI conversation.
 
 #### Two-step verification — browser-based MFA
+
+![Browser MFA login flow: passwords and verification codes go directly to Garmin](docs/assets/garmin-login-flow-no-password.svg)
+
+This diagram covers browser MFA: passwords and verification codes go to Garmin's official page, and the plugin saves the session locally only after the user confirms the account.
 
 When dsh and its Web UI are running together on the same local machine, use the
 matching **Log in** action in the plugin's **Garmin 账号配置** page after saving that
@@ -353,6 +528,22 @@ does not show this state, and the status endpoint never returns a ticket or toke
 The login dialog opens only when the user clicks that account's action in
 settings. A missing or expired session does not automatically open it.
 
+If the embedded Garmin frame is blank or blocked by the local WebView, choose
+the dialog's explicit **compatible browser (CDP)** action. The plugin cancels
+the current embedded flow and opens the same one-time loopback bridge in an
+owned compatible Chromium process (preferring Chrome or Edge) with a temporary
+isolated profile. It does not
+attach to the user's everyday browser profile, copy browser cookies, or change
+the ticket-to-DI exchange and profile-confirmation checks. The fallback is
+never selected automatically; closing its browser cancels that flow, and the
+owned browser/profile are cleaned up on terminal status or, even if the DSH
+page disappears, no later than the one-time flow's expiry.
+
+For a failed login inside dsh, enable **Redacted authentication diagnostics** at
+the bottom of the Garmin settings page. The Host log then records only fixed
+stages and error codes. It is off by default and never includes an email,
+password, verification code, ticket, token, Cookie, full path, or raw exception.
+
 Save the Garmin email in the matching account card before opening its dialog.
 `GARMIN_SESSION_TOKEN_FILE` is optional for this Web flow. The Host keeps each
 account in a separate owner-only session file, preserving the existing session
@@ -389,6 +580,11 @@ garmin-connect-auth serve --account personal-cn --region cn --open
 npm run auth:serve -- --account personal --region global
 npm run auth:serve -- --account personal-cn --region cn
 ```
+
+Add `--verbose` when diagnosing a failed local login. It emits structured,
+redacted lifecycle events such as destination preparation, loopback startup,
+DI exchange, profile probing, and session persistence. It never includes the
+account, password, MFA code, service ticket, token, or full session path.
 
 `serve` starts a one-shot bridge on a random `127.0.0.1` port and opens it in
 the system's default browser. It does not create or manage an isolated
@@ -488,11 +684,14 @@ credential bytes are written, and the entire directory chain plus file ACL is
 verified again when a session is read. Marker-only directories from earlier
 implementations are not trusted; migrate to a fresh dedicated subtree.
 
-#### Multiple accounts in other coding agents
+#### Legacy mode: one account per process
 
-Harness supports up to five accounts in the same plugin, including multiple
-accounts in one region, with separate sessions. Standalone CLI/MCP integrations
-use one account and one independently initialized session per process. Give
+The **0.1.21 Harness workspace** has no fixed account-count limit. Version
+`0.1.20` and earlier support up to five accounts in the same plugin, including multiple
+accounts in one region, with separate sessions. For current shared account
+management, use [the shared local workspace](#shared-local-workspace-0121).
+The legacy environment-based CLI/MCP mode uses one account and one independently
+initialized session per process. Give
 each Codex, Claude Code, or other MCP process its own `GARMIN_USERNAME`, `GARMIN_REGION`, and
 `GARMIN_ACCOUNT` (or an explicit `GARMIN_SESSION_TOKEN_FILE`). These integrations
 complete Garmin login in the system default browser. The real China-region
@@ -512,11 +711,10 @@ entry, ordinary Garmin questions use that entry as the default. For two entries,
 name them `garmin-cn` and `garmin-global`; mention the server name only when the
 intended account is ambiguous.
 
-This is process isolation, not an in-process account selector or a multi-tenant
-authorization system. Do not expose one shared MCP process to mutually
-untrusted users; per-user access control has not been implemented. Switching
-accounts inside one conversation and automatic cross-account sync remain on the
-roadmap.
+These instructions apply to legacy process isolation. The shared-workspace
+mode instead routes account selection to one local runtime owner. Both modes
+are intended for the current computer user; per-user access control for mutually
+untrusted users has not been implemented.
 
 #### FIT downloads
 
@@ -647,6 +845,7 @@ can have other causes; also check the named package and installation state.
 | `.env` is in `.gitignore` | ✅ |
 | Account identifier and credentials marked with `role('secret')` in Cordis schema | ✅ |
 | Local dsh Web MFA bridge | ✅ Supported; loopback only; real China-region MFA chain passed locally |
+| Explicit dsh CDP compatibility fallback | ✅ Owned Chromium process, temporary profile, random loopback port; never attaches to the everyday browser profile |
 | CLI `serve` and MCP URL elicitation | ✅ Supported; same-machine shared runtime and owner-only session persistence |
 | Legacy CLI `login --browser` / `canary` | ⚠️ Playwright diagnostics only; not an authentication fallback |
 | DI v2 sessions bind username, region, and `profileIdHash`; legacy two-field sessions remain compatible | ✅ |
@@ -679,6 +878,73 @@ This plugin also ships as a standalone **MCP (Model Context Protocol) server**, 
 
 > **Current availability:** the standalone MCP entry point is included in npm
 > `0.1.5` and later. A local checkout remains useful for development.
+
+### Shared local workspace (0.1.21)
+
+This release supports **Node 20.19+ within the 20.x line, or Node 22.13 and later**.
+Use **Node 22.13 or later** for the SQLite workspace; Node 20.19+ supports the
+existing environment-based, single-account MCP mode.
+
+Open the account, timeline and notes page when needed:
+
+```bash
+# Run directly from the released package, without a global installation:
+npx -y --package dsh-plugin-garmin-connect@0.1.22 garmin-connect-workspace open
+# Or, if the package is already installed globally:
+garmin-connect-workspace open
+# Select explicitly when multiple local workspaces exist:
+garmin-connect-workspace open --scope <scopeId> --data-directory <path>
+# Print the local link without opening the system browser:
+garmin-connect-workspace open --no-open
+```
+
+The command opens the system browser by default. The page uses the same account
+IDs, Garmin sessions, timeline data and SQLite notes as Harness for the selected
+workspace. Add an account with a free-form account note and **“请输入这个账号的邮箱”**
+(enter this account's email), then use its login or connection-check action.
+Passwords and verification codes are entered on Garmin's page. Notes can be
+exported as Markdown or JSON; archived account connections retain local records.
+**Check all connections** checks configured accounts with progress and cancellation.
+Connection checks load available Garmin profile photos; unavailable photos use account-note initials.
+The account note is free-form and does not assume any particular role or relationship.
+
+When Harness owns the workspace, the page and MCP reuse its runtime. Without
+Harness, the first request starts one local daemon for the workspace; it exits
+after five minutes without activity. Accounts do not each create a process.
+Opening the list does not log in every account or fetch every timeline. With
+one discovered workspace, selection is automatic; with several, specify its
+scope explicitly. Different scopes keep separate account and note data.
+Start the upgraded Harness once before using standalone MCP with an existing Harness workspace.
+
+For a shared MCP connection, use this launcher configuration:
+
+```json
+{
+  "mcpServers": {
+    "garmin": {
+      "command": "garmin-connect-mcp",
+      "args": ["--workspace"]
+    }
+  }
+}
+```
+
+For a source checkout, use `node` with
+`["/absolute/path/to/garmin-connect-plugin-for-dsh/lib/mcp.js", "--workspace"]`
+as its arguments. Append the scope ID after `--workspace` when needed; an
+optional `--data-directory <path>` selects the workspace storage directory.
+No legacy `GARMIN_USERNAME` or password variables are needed for this mode.
+
+The connection advertises 31 tools: the existing 29 Garmin tools plus
+`list_garmin_accounts` and `open_garmin_workspace`. First find a stable
+`accountId`, then pass it to account-data tools, for example
+`{"accountId":"legacy-cn","limit":5}`. With multiple accounts, omission
+returns a selection error. The account-list tool returns no email or credentials.
+`open_garmin_workspace` returns a short-lived, one-use local access link for the
+user to click; it does not automatically launch a browser. If the link expires,
+request a fresh one. Initialization and tool discovery do not start the runtime.
+
+### Legacy single-account MCP setup
 
 **New in 0.1.17: agent workflow instructions on connection.** MCP initialization
 sends `instructions` covering actual tool schemas, account verification before the
@@ -941,8 +1207,10 @@ skill or standalone SDK does not add the new tools to an older plugin. DSH and
 MCP coaching guidance is also returned by `get_running_skill_advice`; the host
 does not automatically load this skill's Markdown files.
 
-The skill can use `create_garmin_workout` on request: preview the workout first,
-then create it after the user confirms the preview. To download a requested
+The skill can use `create_garmin_workout` on request: preview the workout and any
+`scheduleDate`, then execute after confirmation. `schedule_garmin_workout` arranges an
+existing template after its own preview and confirmation. Scheduling is available
+in 0.1.20. To download a requested
 activity with `download_garmin_activity_fit`, set `GARMIN_FIT_DOWNLOAD_DIR` to
 the absolute path of a trusted local parent directory in the MCP service's
 `env`. See the bundled `references/workbuddy-setup.md` for setup details.
@@ -1030,10 +1298,14 @@ GARMIN_FIT_DOWNLOAD_DIR=/absolute/path/to/garmin-fit-parent \
 node lib/mcp.js
 ```
 
-The 0.1.17 MCP server exposes the same **26 tools and date semantics** as
-the dsh plugin: the original ten tools, three workout management tools, and the
-13 recovery and training tools listed above. Account selection differs: each standalone MCP process uses its
-configured account, while DSH accepts an explicit `account` selector.
+With Connect web-session authentication, legacy single-account MCP exposes
+**29 tools with the same data and date semantics**: the original ten tools, four workout management tools, and the
+13 recovery and training tools plus two daily blood oxygen/respiration tools listed above.
+Personal MCP servers expose the **15 compatible tools** described in the
+[Personal API configuration](#official-personal-api-introduced-in-0119).
+Account selection differs: each legacy MCP process uses its configured account,
+Harness has 30 tools and accepts an explicit `account` selector, and shared-workspace
+MCP has 31 tools and accepts `accountId`.
 No AI-callable tool accepts a password/MFA code or exports a session token.
 Browser authentication is an out-of-band local URL elicitation, and the user
 must retry the original tool after completion.
@@ -1235,7 +1507,7 @@ check; `pack:smoke` runs them before inspecting the npm tarball.
 The registry-alias candidate passed the host, client declarations and client
 bundle builds, `check:sdk`, and **992/992 plugin tests in 42 suites**. Eight
 additional tests then strengthened the SDK lockfile checks; that targeted
-suite passed **28/28**. The source now contains **1,000 test cases**; the full
+suite passed **28/28**. That source revision contained **1,000 test cases**; the full
 suite was run before those eight additions, so these are not a single full
 1,000-test run. The maintained SDK passed **59/59 tests** and its strict
 public-type check. Earlier Git-based clean-install and live-account checks
@@ -1286,7 +1558,7 @@ node scripts/check-health-release.cjs \
 All five flags are required; path arguments must be absolute and the report
 destination must not already exist. The runner uses real DI authentication and
 read-only Garmin requests through the compiled plugin's DSH tool registry. It
-also checks all 26 MCP registrations, calls the 13 recovery and training tools through an
+also checks all 29 MCP registrations, calls the 15 health and training tools through an
 in-memory MCP connection, verifies response parity and cache reuse, and checks
 profile/activity/sleep regressions. Raw responses remain in memory; terminal
 and report output contain only status, response shape/count and request
@@ -1304,6 +1576,7 @@ src/
 ├── auth.ts           # Private-SSO authentication flow with local MFA callback
 ├── auth-cli.ts       # Trusted local serve and legacy diagnostic commands
 ├── browser-auth-canary.ts # Isolated Chrome DI setup/canary core
+├── cdp-browser.ts    # Owned isolated Chromium lifecycle for explicit DSH fallback
 ├── embedded-auth-runtime.ts # Shared Web/CLI/MCP ticket-to-session runtime
 ├── local-auth-broker.ts # One-shot loopback/system-browser broker
 ├── di-session.ts     # DI runtime validation, refresh, and safe GET replay
@@ -1320,7 +1593,7 @@ src/
 │   ├── running-skills.ts  # 8 workout types + 4 compact training philosophies
 │   └── workout-schema.ts  # Workout definition → Garmin JSON builder
 ├── tools/
-│   └── index.ts      # Tool definitions & registration (26 tools)
+│   └── index.ts      # Tool definitions & registration (30 dynamic Harness tools)
 └── utils/
     ├── errors.ts      # Safe public errors and upstream-log redaction
     ├── cache.ts       # In-memory TTL/LRU cache with single-flight refresh
@@ -1361,6 +1634,7 @@ Distribution notes:
 - [x] **Body Composition** — weight, BMI, body fat %
 - [x] **Workout Library** — list reusable Garmin workout templates
 - [x] **Workout Creation** — safely preview and create structured workout-library entries
+- [x] **Workout Scheduling (0.1.20)** — confirm a new or existing workout’s calendar date; wait for Garmin Connect sync
 - [x] **MCP Server** — use with Codex, Claude Code/Desktop, Cursor, Windsurf, WorkBuddy, ZCode
 - [x] **Running Coach** — 8 workout types, 4 training philosophies, and mandatory personalized intake
 - [x] **Browser MFA Bootstrap** — supported for China and International accounts through local dsh Web, system-browser `serve`, and MCP URL elicitation; real MFA passed in both regions, with broader compatibility testing continuing
@@ -1382,7 +1656,7 @@ Distribution notes:
   - [ ] Add opt-in polling schedules for one-way automatic sync while dsh is running, with catch-up after restart
   - [ ] Keep bidirectional sync, automatic deletion, and full Garmin metadata mirroring out of the first release
 - [ ] **Webhook / Push** — real-time activity upload notifications
-- [ ] **OAuth 2.0** — migrate to official Garmin API when available for personal use
+- [x] **Official Personal API (0.1.19)** — API-key/token access in DSH and MCP, region/alias/Key settings, and 15 compatible read/local tools
 
 ---
 

@@ -26,6 +26,7 @@ import { parseLocalDate } from './utils/date'
 import {
   canonicalGarminResourceId,
   resolveScheduledWorkoutRange,
+  validateWorkoutScheduleDate,
   type GarminResourceId,
   type GarminWorkoutManagementClient,
 } from './workout-management'
@@ -61,6 +62,11 @@ export interface GarminClientOptions {
   allowUnconfigured?: boolean
 }
 
+/** Public runtime contract shared by the browser and Personal API providers. */
+export type GarminClientLike = Pick<GarminClient, keyof GarminClient> & {
+  personalApiConnected?(): boolean
+}
+
 export interface GarminAuthenticatedAccount {
   email: string
   region: Config['region']
@@ -78,7 +84,10 @@ type SessionFileSnapshot =
   | { error: unknown; fingerprint: string }
 
 /** The maintained SDK's recovery methods; keep this boundary narrower than its raw client. */
-interface GarminRecoverySdk extends Omit<GarminRecoveryDataClient, 'getRacePredictionsRange'> {
+interface GarminRecoverySdk extends Omit<
+  GarminRecoveryDataClient,
+  'getRacePredictionsRange' | 'getSpO2Data' | 'getRespirationData'
+> {
   getRacePredictionsRange(
     startDate: string,
     endDate: string,
@@ -853,6 +862,28 @@ export class GarminClient implements GarminRecoveryDataClient, GarminWorkoutMana
     return this.gc as GarminConnect & GarminRecoverySdk
   }
 
+  /** Use the maintained SDK's authenticated transport until its next health-method release. */
+  async getSpO2Data(date: string): Promise<unknown> {
+    validateRecoveryDate(date)
+    return this.getCachedForCurrentAuth(`spo2:${date}`, async () => {
+      const data = await this.gc.client.get(`${this.wellnessDailyUrl}/spo2/${date}`)
+      return data === undefined || data === '' ? null : data
+    })
+  }
+
+  async getRespirationData(date: string): Promise<unknown> {
+    validateRecoveryDate(date)
+    return this.getCachedForCurrentAuth(`respiration:${date}`, async () => {
+      const data = await this.gc.client.get(`${this.wellnessDailyUrl}/respiration/${date}`)
+      return data === undefined || data === '' ? null : data
+    })
+  }
+
+  private get wellnessDailyUrl(): string {
+    const domain = this.config.region === 'cn' ? 'garmin.cn' : 'garmin.com'
+    return `https://connectapi.${domain}/wellness-service/wellness/daily`
+  }
+
   /** Preserve the full recovery response, including unknown fields and empty data. */
   async getHrvData(date: string): Promise<unknown> {
     validateRecoveryDate(date)
@@ -975,6 +1006,17 @@ export class GarminClient implements GarminRecoveryDataClient, GarminWorkoutMana
     ))
   }
 
+  /** Add one calendar entry using a workout template ID and a date-only value. */
+  async scheduleWorkout(workoutId: GarminResourceId, date: string): Promise<unknown> {
+    const id = canonicalGarminResourceId(workoutId, 'workoutId')
+    validateWorkoutScheduleDate(date)
+    return this.mutateWorkoutResource(
+      'workout scheduling',
+      () => this.gc.client.post(`${this.workoutScheduleUrl}/${id}`, { date }),
+      'the Garmin workout calendar',
+    )
+  }
+
   async deleteWorkout(workoutId: GarminResourceId): Promise<void> {
     const id = canonicalGarminResourceId(workoutId, 'workoutId')
     await this.mutateWorkoutResource(
@@ -1005,12 +1047,12 @@ export class GarminClient implements GarminRecoveryDataClient, GarminWorkoutMana
     this.cache.invalidatePrefix('scheduled-workouts:')
   }
 
-  /** Never replay a destructive request after authentication, rate-limit or timeout errors. */
-  private async mutateWorkoutResource(
+  /** Never replay a write after authentication, rate-limit or timeout errors. */
+  private async mutateWorkoutResource<T>(
     operation: string,
-    factory: () => Promise<unknown>,
+    factory: () => Promise<T>,
     verificationTarget: string,
-  ): Promise<void> {
+  ): Promise<T> {
     await this.ensureConnected()
     const attemptEpoch = this.authEpoch
     const unknownOutcome = `outcome is unknown; check ${verificationTarget} with a read-only query before retrying`
@@ -1018,7 +1060,7 @@ export class GarminClient implements GarminRecoveryDataClient, GarminWorkoutMana
     const timeoutMessage = `Garmin ${operation} timed out after ${this.requestTimeoutMs}ms; ${unknownOutcome}`
     this.invalidateWorkoutLists()
     try {
-      await this.withRequestTimeout(async () => {
+      const result = await this.withRequestTimeout(async () => {
         try {
           return await factory()
         } finally {
@@ -1030,6 +1072,7 @@ export class GarminClient implements GarminRecoveryDataClient, GarminWorkoutMana
       if (attemptEpoch !== this.authEpoch) {
         throw new PublicToolError(authChangedMessage)
       }
+      return result
     } catch (error) {
       if (attemptEpoch !== this.authEpoch) {
         throw new PublicToolError(authChangedMessage)
@@ -1117,6 +1160,22 @@ export class GarminClient implements GarminRecoveryDataClient, GarminWorkoutMana
   /** Return user profile summary. */
   async getUserProfile(): Promise<unknown> {
     return this.getCachedForCurrentAuth('profile', () => this.gc.getUserProfile())
+  }
+
+  /** Check the live account without accepting a cached profile as new evidence. */
+  async verifyConnection(): Promise<unknown> {
+    const profile = await this.withRetry(() => this.withRequestTimeout(async () => {
+      const profile = await this.gc.getUserProfile()
+      if (!isRecord(profile) || typeof profile.profileId !== 'number'
+        || !Number.isSafeInteger(profile.profileId) || profile.profileId <= 0) {
+        throw new PublicToolError('Garmin did not return a valid account profile')
+      }
+      this.diRuntime?.validateProfile(profile)
+      return profile
+    }))
+    this.assertActive()
+    this.markAuthenticatedAccount()
+    return profile
   }
 
   /** Export a session token so it can be stored securely for future logins. */

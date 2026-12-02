@@ -2,6 +2,78 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+## [0.1.22] - 2026-11-06
+
+### Fixed
+- Initialize caller-created Windows workspace lock and recovery directories with an exact private ACL while preserving exclusive ownership and read-only checks for existing directories.
+- Retry workspace registration after a transient startup failure instead of retaining a rejected promise. Concurrent retries share one initialization, and disposed plugins cannot start another workspace owner.
+
+## [0.1.21] - 2026-11-06
+
+### Added
+- Check all account connections with one action, up to three concurrent checks, progress and per-account results. Cancel queued checks without starting sign-in; retain individual account checks.
+- Display Garmin profile photos in the workspace account list and timeline header. Reuse the verified profile, cache bounded raster thumbnails from official Garmin image sources locally, and fall back to account-note initials when no photo is available. Use the blue Garmin-style triangle for workspace branding and the browser favicon.
+- Add native Harness Garmin tabs for accounts, activity/plan timelines, account-scoped notes and a pinned personal training overview. Connection checks use a fresh profile request; notes and the personal-account preference persist in profile-scoped local SQLite, with Markdown/JSON exports.
+- Replace the five-slot limit in the development Harness workflow with a dynamic SQLite account catalog and native add/edit/login/archive controls. Import old IDs and session paths once; archived connections do not reappear from legacy settings. SDK clients are created on demand with an eight-client pool, four concurrent operations and idle eviction; account edits do not restart the whole plugin. Add paginated `list_garmin_accounts` for live account selection.
+- Add an on-demand local account, timeline and notes page shared with Harness. Use free-form account notes and neutral account terminology, with icons for connection checks, login and account actions. `garmin-connect-workspace open` opens the system browser; `--no-open` prints its short-lived, one-use access link. Explicit scope selection keeps separate workspaces isolated.
+- Add `garmin-connect-mcp --workspace [scopeId]` with account selection through `accountId`, plus `list_garmin_accounts` and `open_garmin_workspace`. Tool discovery stays passive; the open-page tool returns a link without launching a browser. Reuse the Harness runtime when it owns the workspace, or start one shared local daemon on demand and stop it after five minutes without activity. The SQLite workspace requires Node 22.13 or later; preserve the original single-account environment mode on Node 20.19+.
+- Add opt-in, redacted authentication diagnostics for the DSH settings flow and the `garmin-connect-auth --verbose` CLI. Logs contain only fixed lifecycle events, bounded environment categories, and safe Windows ACL failure codes; credentials, account identifiers, tickets, tokens, paths, URLs, and raw exceptions remain excluded.
+- Add an explicit DSH CDP compatibility fallback for Garmin browser MFA. If the embedded WebView is blocked or expires, the user can switch to an owned Chromium-compatible window with a temporary isolated profile; the normal embedded path remains the default, and the plugin never attaches to the user's everyday browser profile or silently falls back.
+
+### Changed
+- Declare Node 20.19+ or Node 22.13+ to match upstream CommonJS/ESM loading requirements; SQLite workspaces still require Node 22.13+.
+- Allow future DSH `0.x` client SDK versions, including prereleases under the Host's version check, while preserving older declarations. Use `>=0.2.1-rc.1 <1.0.0-0` for best-effort forward loading and retain an explicit `^0.2.2-rc.1` clause for npm's default prerelease rules. This removes version-only blocks, not actual API incompatibilities; Cordis 4 and React 18 boundaries remain. Upgrade development client SDKs to `0.2.2-rc.1`, Cordis to `4.1.0`, and runtime Schemastery to `3.19.0`; keep Cordis's runtime peer floor at `4.0.1`.
+- Keep the settings retry action available when newer Harness config snapshots omit the legacy `mode` field. Declare Schemastery only as a runtime dependency so production-only installs retain the configuration parser.
+- Enable mainland China Personal API accounts in DSH settings. New accounts may select `cn`, and existing Personal accounts may change region only when a replacement Key for the new region is supplied; credentials never fall back across regions.
+
+## [0.1.20] - 2026-10-22
+
+### Added
+- Add `schedule_garmin_workout` to DSH and MCP for placing an existing workout-library template on an explicit calendar date with a preview and one-use, account/workout/date-bound confirmation.
+- Accept optional `scheduleDate` in `create_garmin_workout` to create a template and then schedule it after one approved preview. Omitting the date retains library-only creation. Connect web-session accounts support these writes; Personal API accounts remain read-only.
+
+### Changed
+- Preserve the created `workoutId` if scheduling fails, so agents can read the calendar and preview only the missing scheduling step rather than creating a duplicate template. Uncertain writes require readback before another attempt.
+- Update bundled agent guidance and bilingual documentation to report successful scheduling as waiting for Garmin Connect sync. Scheduling creates a new calendar entry and does not move or cancel existing entries or trigger watch synchronization.
+
+### Verification
+- The `0.1.20-dev.20261022.1` candidate passed a real macOS DeepSeek Harness `0.2.1-rc.2` desktop check with the China main account. Both creating a workout with a date and separately scheduling the same template succeeded, with independent calendar readback.
+- Both test calendar entries and the test template were removed after verification. The original 42 workout IDs and account configuration were unchanged. Physical watch delivery was not tested. See the [desktop verification record](docs/testing/workout-scheduling-harness-2026-10-22.md).
+
+## [0.1.19] - 2026-10-22
+
+### Added
+- Add an official Personal API Key provider to DSH account settings and standalone MCP, without requiring an email. Keep up to five independently named accounts, private credential slots, and an explicit connection check.
+- Integrate a pinned, attributed source snapshot of [connect-personal-api-ts](https://github.com/Likenttt/connect-personal-api-ts). Route `global` and `cn` credentials to their configured regional endpoints without cross-region fallback.
+- Advertise 15 supported tools for Personal-only connections. Preserve original read responses, label respiration and stress summaries, and keep unsupported training writes unavailable.
+- Add the illustrated Chinese Personal API guide and a standalone responsive HTML preview.
+- Simplify Personal account settings to a required alias and API Key, with international defaults and preserved regional binding for existing mainland credentials. Add `GARMIN_ALIAS` and safe connection metadata for MCP/DSH account identification.
+
+### Verification
+- Release host/client builds, the maintained-SDK dependency gate and 146 focused tests across seven suites passed, covering Personal routing, account configuration, settings RPC/UI, health tools and Harness compatibility.
+- The independent SDK passes 24 offline tests, including credential-rotation races. Plugin configuration, account isolation, RPC validation, provider routing and tool filtering have focused regression coverage.
+- A real mainland Key with `region: cn` reached the `.cn` token exchange but returned HTTP 526. The real MCP process exposed the 15 expected tools and relayed the failure without attempting another authentication provider. Successful authenticated mainland data access remains unverified.
+- A separate international Key with `region: global` passed token exchange and eight SDK reads, plus five real MCP tool reads. A concurrent mainland-Key check still returned HTTP 526. See the regional endpoint test report.
+- The independent SDK [`@likenttt/connect-personal-api-ts@0.1.0`](https://www.npmjs.com/package/@likenttt/connect-personal-api-ts) was published to the official npm registry on 2026-10-22.
+- The published SDK integrity matches the reviewed tarball. A clean install from the official registry passes ESM and CommonJS import checks without contacting Garmin.
+- The `0.1.19-dev.0` candidate passed a real macOS Harness `0.2.1-rc.2` desktop check: account settings and connection verification, five international Personal tool reads, and one original mainland web-session profile read all succeeded. Restarting Harness preserved the alias, account ID and Key, and connection verification passed again. HRV detail and blood oxygen measurement fields included empty values; respiration returned a daily summary. See the [desktop verification record](docs/testing/personal-api-harness-desktop-2026-10-22.md).
+
+## [0.1.18] - 2026-10-22
+
+### Added
+- Add daily blood oxygen (`get_garmin_spo2`) and respiration (`get_garmin_respiration`) read-only tools to DSH and MCP through the maintained SDK's authenticated HTTP transport. Preserve complete responses, including available descriptors and time series; missing fields and empty responses are not converted to zero. The plugin now registers 28 tools, including 24 queries or local knowledge tools.
+- Extend the bundled Garmin skill with tool discovery, single-date examples and data-availability guidance for blood oxygen and respiration.
+
+### Changed
+- Expand the bilingual WristTale description to cover Garmin, Apple and Android watches, with each platform linking to its corresponding localized page on wristtale.com.
+
+### Verification
+- Host/client compilation, browser bundling, the maintained SDK dependency gate and 155 focused tests across six suites passed. The new tools use the authenticated transport already available in the published `@likenttt/garmin-connect@1.7.0`; no unpublished SDK methods are required.
+- On 2026-10-21, existing China and International sessions passed six DSH tool reads and six MCP parity checks. Both regional endpoints returned HTTP 200. The International account returned two blood oxygen hourly summaries, 676 respiration time-series entries and 24 respiration summaries for the tested date. The China account's measurement fields were `null`, so this check confirms access rather than regional measurement availability.
+- The local `0.1.18-dev.20261021.1` candidate was installed and tested in a real Harness desktop conversation: all four blood oxygen/respiration calls succeeded across the two accounts. These checks cover the candidate, not an installation of the final 0.1.18 package. See the [verification record](docs/testing/spo2-respiration-session-2026-10-21.md).
+
 ## [0.1.17] - 2026-10-19
 
 ### Added

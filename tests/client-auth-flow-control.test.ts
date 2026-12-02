@@ -1,5 +1,7 @@
 import {
   beginGarminAuthAfterConfigSave,
+  canOfferCdpFallback,
+  verifyGarminPersonalConnection,
   callGarminAuthRpc,
   releaseGarminAuthFlow,
   retainUnreleasedGarminAuthFlowId,
@@ -11,6 +13,7 @@ describe('DSH Garmin authentication transport', () => {
   it.each([
     ['account', {}],
     ['begin', { region: 'global' }],
+    ['begin-cdp', { region: 'global' }],
     ['status', { flowId }],
     ['cancel', { flowId }],
   ] as const)('uses the current Host route for %s', async (endpoint, payload) => {
@@ -81,6 +84,38 @@ describe('DSH Garmin authentication transport', () => {
 })
 
 describe('DSH Garmin authentication flow control', () => {
+  it('offers CDP only while an embedded flow needs an explicit recovery action', () => {
+    expect(canOfferCdpFallback(undefined)).toBe(false)
+    expect(canOfferCdpFallback('in_progress')).toBe(true)
+    expect(canOfferCdpFallback('succeeded')).toBe(false)
+    expect(canOfferCdpFallback('cancelled')).toBe(false)
+    expect(canOfferCdpFallback('failed')).toBe(true)
+    expect(canOfferCdpFallback('expired')).toBe(true)
+  })
+
+  it('reuses the exact saved account guard when CDP is explicitly selected', async () => {
+    const payload = {
+      accountId: 'legacy-cn', expectedRegion: 'cn' as const,
+      expectedRevision: 'a'.repeat(32),
+    }
+    const call = jest.fn().mockResolvedValue({
+      ok: true,
+      value: {
+        success: true, flowId,
+        bridgeUrl: `http://127.0.0.1:4567/garmin-auth/bridge/${flowId}`,
+        expiresAt: 123456789,
+      },
+    })
+    const signal = new AbortController().signal
+
+    await expect(beginGarminAuthAfterConfigSave(
+      { call }, payload, signal, 'begin-cdp',
+    )).resolves.toMatchObject({ success: true, flowId })
+    expect(call).toHaveBeenCalledWith(
+      '/api', 'garmin-auth/begin-cdp', payload, signal,
+    )
+  })
+
   it('waits for the saved account to reach the Host before beginning one login flow', async () => {
     jest.useFakeTimers()
     try {
@@ -242,5 +277,32 @@ describe('DSH Garmin authentication flow control', () => {
     expect(retainUnreleasedGarminAuthFlowId(existingFlowId, flowId, false))
       .toBe(existingFlowId)
     expect(retainUnreleasedGarminAuthFlowId(undefined, flowId, true)).toBeUndefined()
+  })
+})
+
+
+describe('Personal API verification after config reload', () => {
+  it('waits for the exact saved revision and does not send any credential', async () => {
+    jest.useFakeTimers()
+    try {
+      const payload = { accountId: 'personal-a', expectedRegion: 'cn' as const, expectedRevision: 'a'.repeat(32) }
+      const connected = { success: true as const, accountId: 'personal-a', provider: 'personal', connected: true }
+      const call = jest.fn().mockResolvedValueOnce({ ok: true, value: { success: false, code: 'stale_config' } })
+        .mockResolvedValueOnce({ ok: true, value: connected })
+      const result = verifyGarminPersonalConnection({ call }, payload, new AbortController().signal)
+      await jest.advanceTimersByTimeAsync(500)
+      await expect(result).resolves.toEqual(connected)
+      expect(call).toHaveBeenCalledTimes(2)
+      expect(call.mock.calls.every(args => args[1] === 'garmin-auth/verify' && args[2] === payload)).toBe(true)
+    } finally { jest.useRealTimers() }
+  })
+
+  it('does not repeat a rejected credential verification', async () => {
+    const failure = { success: false as const, code: 'unavailable', message: 'Key expired' }
+    const call = jest.fn().mockResolvedValue({ ok: true, value: failure })
+    await expect(verifyGarminPersonalConnection({ call }, {
+      accountId: 'personal-a', expectedRegion: 'global', expectedRevision: 'a'.repeat(32),
+    }, new AbortController().signal)).resolves.toEqual(failure)
+    expect(call).toHaveBeenCalledTimes(1)
   })
 })

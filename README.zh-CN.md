@@ -1,19 +1,19 @@
 # dsh-plugin-garmin-connect
 
-> 一个基于 TypeScript、包含**安全浏览器 MFA 认证**的 Garmin Connect 插件与 MCP 服务器：为 DeepSeek Harness 打造，也适用于更多 AI Agent。
+> 一个基于 TypeScript、支持**官方 Personal API 与安全浏览器 MFA 认证**的 Garmin Connect 插件与 MCP 服务器：为 DeepSeek Harness 打造，也适用于更多 AI Agent。
 
 [![npm version](https://img.shields.io/npm/v/dsh-plugin-garmin-connect.svg?logo=npm)](https://www.npmjs.com/package/dsh-plugin-garmin-connect)
 [![npm downloads](https://img.shields.io/npm/dm/dsh-plugin-garmin-connect.svg?logo=npm)](https://www.npmjs.com/package/dsh-plugin-garmin-connect)
 [![CI](https://github.com/Likenttt/garmin-connect-plugin-for-dsh/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Likenttt/garmin-connect-plugin-for-dsh/actions/workflows/ci.yml)
 [![测试报告](https://img.shields.io/badge/%E6%B5%8B%E8%AF%95%E6%8A%A5%E5%91%8A-%E6%9F%A5%E7%9C%8B-blue.svg)](TEST_REPORT.zh-CN.md)
-[![Node.js](https://img.shields.io/badge/node-%3E%3D20-brightgreen.svg)](https://nodejs.org)
+[![Node.js](https://img.shields.io/badge/node-%5E20.19%20%7C%20%3E%3D22.13-brightgreen.svg)](https://nodejs.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **[English](README.md)** | 中文 | **[测试报告](TEST_REPORT.zh-CN.md)** | **[更新日志](CHANGELOG.md)**
 
 **由李二牛开发，让 AI 更懂你的 Garmin 训练。**
 
-这是一款开源的 DeepSeek Harness 插件与 MCP 连接器，支持中国区和国际区账号。让 AI 查询完整活动与分段、睡眠、心率和 HRV 等数据，并在你确认后创建、删除训练课表或取消日历排期，更方便地分析训练、调整安排。
+这是一款开源的 DeepSeek Harness 插件与 MCP 连接器，支持中国区和国际区账号。让 AI 查询完整活动与分段、睡眠、心率和 HRV 等数据，并在你确认后创建、排期、删除训练课表或取消日历排期，更方便地分析训练、调整安排。
 
 **账号由你掌握，密码不交给 AI。** 使用推荐的 Garmin 官方网页登录流程，密码和验证码只在官方页面输入，不交给 AI 或开发者。登录会话凭据保存在本机，并通过私密文件权限保护；你授权查询的运动与健康数据，会返回给你选择的 AI 客户端用于分析。
 
@@ -52,7 +52,7 @@
 
 | 图标 | 应用 | 一句话介绍 |
 |---|---|---|
-| [<img src="https://wristtale.com/static/favicons/apple-touch-icon.png" width="32" height="32" alt="WristTale" />](https://wristtale.com) | [WristTale](https://wristtale.com) | 在手表上阅读 TXT 和 Markdown 电子书 |
+| [<img src="https://wristtale.com/static/favicons/apple-touch-icon.png" width="32" height="32" alt="WristTale" />](https://wristtale.com) | [WristTale](https://wristtale.com) | 在 [Garmin](https://wristtale.com/zh/garmin-txt-reader)、[Apple](https://wristtale.com/zh/apple-watch-reader)、[Android](https://wristtale.com/zh/android-watch-reader) 手表上阅读 TXT 和 Markdown 电子书 |
 | [<img src="https://jiake.app/app-icon.png" width="32" height="32" alt="JiaKe.app" />](https://jiake.app) | [JiaKe.app](https://jiake.app) | 把 Garmin 截图做成精美宣传图 |
 | [<img src="https://gamerasnap.com/static/images/appicon.png" width="32" height="32" alt="GameraSnap" />](https://gamerasnap.com) | [GameraSnap](https://gamerasnap.com) | 用佳明手表远程控制手机拍照/录像 |
 | [<img src="https://wristalbum.wristtale.com/app-icon.svg" width="32" height="32" alt="WristAlbum" />](https://wristalbum.wristtale.com) | [WristAlbum](https://wristalbum.wristtale.com) | 在佳明手表上保存私人照片相册 |
@@ -73,14 +73,19 @@
 
 ### 注册的工具
 
-0.1.17 共注册 **26 个工具**，其中 22 个用于读取数据或本地知识查询；
+**0.1.21 在 Harness 中注册 30 个工具**（包括 `list_garmin_accounts`），**共享工作区 MCP 注册 31 个工具**（另含 `open_garmin_workspace`）；实际可用操作由所选账号的接入方式决定。
+旧版单账号 Connect MCP 保留 **29 个工具**，其中 24 个用于读取数据或本地知识查询；
 `download_garmin_activity_fit` 会在 MCP/dsh 所在主机写入一个本地文件。
-创建课表、删除课表和取消日历排期会在用户显式确认后修改 Garmin 数据。
+创建课表、安排日期、删除课表和取消日历排期会在用户显式确认后修改 Garmin 数据。
+旧版单账号 Personal MCP 提供 **15 个兼容工具**，覆盖 Garmin 数据读取、FIT 本地下载
+和本地训练知识查询。Harness 与共享工作区 MCP 保留稳定工具目录，并按所选账号的能力执行调用。
 0.1.14 引入的下方 13 个恢复与训练工具通过精确 npm 别名依赖已发布的维护版
 SDK，详见[自行维护的 SDK 依赖](#自行维护的-sdk-依赖)。
 
 | 工具名 | 用途 | 参数示例 |
 |---|---|---|
+| `list_garmin_accounts` | 按账号备注查找稳定账号 ID；Harness 与共享工作区 MCP 可用 | `{"limit": 20}` |
+| `open_garmin_workspace` | 获取本机管理页的一次性链接；仅共享工作区 MCP 提供 | `{}` |
 | `get_garmin_activities` | 获取近期运动记录，默认返回完整详情；可选 `compact` 精简模式 | `{"limit": 5}` |
 | `get_garmin_sleep` | 获取指定日期或日期范围的睡眠评分、时长与阶段分布 | `{"startDate": "2023-10-01", "endDate": "2023-10-02"}` |
 | `get_garmin_steps` | 获取指定日期或日期范围的步数；仅当 Garmin 上游提供时才包含目标与步行距离 | `{"startDate": "2023-10-01"}` |
@@ -90,7 +95,8 @@ SDK，详见[自行维护的 SDK 依赖](#自行维护的-sdk-依赖)。
 | `get_garmin_profile`    | 获取经过字段白名单过滤的个人资料摘要 | `{}` 或省略 |
 | `get_running_skill_advice` | 讲解 8 种课型与 4 套训练理念，或先完成必问信息再提供个性化建议 | `{"mode": "explain", "query": "丹尼尔斯", "language": "zh-CN"}` |
 | `download_garmin_activity_fit` | 下载活动的原始归档，并把其中唯一的 FIT 文件安全提取到所配置父目录下的账号目录 | `{"activityId": 123456789}` |
-| `create_garmin_workout` | 预览结构化训练；仅在显式确认后创建 | `{"name": "门槛巡航3×8分钟", "steps": [...]}` |
+| `create_garmin_workout` | 预览并确认创建结构化训练；可用 `scheduleDate` 同时安排日期 | `{"name": "门槛巡航3×8分钟", "steps": [...], "scheduleDate": "2026-10-24"}` |
+| `schedule_garmin_workout` | 为已有课表预览并确认日历日期 | `{"workoutId": "123456", "date": "2026-10-24"}` |
 
 #### 恢复与训练工具（0.1.14 新增）
 
@@ -112,25 +118,69 @@ DSH 和 MCP 共用以下工具，直接对应自行维护的 SDK API：
 | `get_garmin_race_predictions` | `getRacePredictions` | 当前认证账号的最新比赛预测；`{}` |
 | `get_garmin_race_predictions_range` | `getRacePredictionsRange` | 比赛预测历史；`{"startDate":"2026-10-09","endDate":"2026-10-15","aggregation":"daily"}` |
 
+#### 血氧与呼吸读取（0.1.18 新增）
+
+DSH 和 MCP 共用以下只读工具，通过自行维护 SDK 的认证 HTTP 传输读取，
+保留服务端返回的完整响应，包括可用的摘要字段、描述符和时序数据：
+
+| 工具名 | 客户端方法 | 数据与参数示例 |
+|---|---|---|
+| `get_garmin_spo2` | `getSpO2Data` | 每日血氧（SpO₂）数据；`{"date":"2026-10-20"}` |
+| `get_garmin_respiration` | `getRespirationData` | 每日呼吸数据；`{"date":"2026-10-20"}` |
+
+例如可以问：“帮我看看 2026 年 10 月 20 日的血氧和呼吸记录。”两项工具均使用单日
+`date`，不接收日期范围。是否有记录取决于所选账号、日期和设备实际记录的数据；
+缺失字段、`null` 和空数组保留原状，不填成 0。使用前需升级插件/MCP 并重新连接，
+再检查当前会话实际提供的工具 schema。
+
+2026-10-21 已使用本机中国区、国际区 Session 验证共用 DSH/MCP 读取链路，并在真实
+Harness 桌面对话中完成本地候选版的 4 次新工具调用。国际账号返回血氧与呼吸记录；
+大陆账号在测试日期返回成功，但测量字段为空。详见
+[血氧与呼吸验收记录](docs/testing/spo2-respiration-session-2026-10-21.md)。
+
 每日工具使用 `date`，默认主机本地当天日期。范围工具使用包含首尾的 `startDate`、
 `endDate`；开始日期默认今天，结束日期默认等于开始日期。比赛预测历史的
 `aggregation` 支持 `daily`（默认）和 `monthly`，最大日历跨度 366 天。所有日期必须是
-真实的 `YYYY-MM-DD` 日历日期。输出保留 SDK 原始响应字段、设备映射、未知字段与完整
+真实的 `YYYY-MM-DD` 日历日期。输出保留服务端原始响应字段、设备映射、未知字段与完整
 时序；`null` 或空数组属于正常的无数据结果，不会被当作认证失败。
 
-Harness 配置多个账号时，访问账号数据的工具调用需添加 `account` 参数，值为设置页
-显示的稳定账号 ID；只有一个账号时可省略。显示别名帮助识别账号，区域决定 Garmin
+Harness 配置多个账号时，先用 `list_garmin_accounts` 查找稳定账号 ID，再将其作为
+访问账号数据时的 `account` 参数；只有一个账号时可省略。账号备注帮助识别账号，区域决定 Garmin
 服务，两者都不会替代账号 ID；同一区域可以配置多个账号。上述恢复工具也遵循此规则，
-例如 `{"account":"personal","date":"2026-10-15"}`。独立 MCP 使用该进程配置的账号，
-通过选择对应的 MCP 服务器区分账号，不接收工具级 `account` 参数。
+例如 `{"account":"personal","date":"2026-10-15"}`。共享工作区 MCP 模式使用
+`list_garmin_accounts` 返回的 `accountId` 选择账号。旧版独立 MCP 使用该进程配置的
+账号，通过选择对应的 MCP 服务器区分账号，不接收工具级账号选择参数。
 
 创建训练采用两次调用流程。首次调用只返回预览和一次性
 `confirmationId`；用户确认未更改的预览后，再使用相同训练定义、
 `confirmed: true` 及该 `confirmationId` 调用。确认 ID 10 分钟后失效，且不可复用。
 
+### 课表排期（0.1.20）
+
+使用 Connect 网页会话账号，可以说：“创建这节训练并安排到 2026-10-24”，或
+“把课表 123456 安排到 2026-10-24”。Personal API 账号仍只读。该能力由 0.1.20 正式提供。
+
+- **新课表**：向 `create_garmin_workout` 添加可选
+  `scheduleDate: "2026-10-24"`。一次预览展示课表与日期；用户明确确认后，以完全
+  相同的参数、`confirmed: true` 和返回的 `confirmationId` 执行。不传日期只保存到训练库。
+- **已有课表**：用 `workoutId`、`date` 调用 `schedule_garmin_workout` 取得预览，
+  用户确认后，以相同账号、课表、日期以及 `confirmed: true` 和一次性
+  `confirmationId` 执行。更换账号、课表或日期时重新预览和确认。
+- **完成状态**：日历写入成功后显示“已排期，等待 Garmin Connect 同步”。插件
+  不主动触发手表同步，也不把排期成功称为已到手表。排期工具新增一次日历记录；
+  移动或取消已有排期需要用户另行明确要求。
+
+如果课表已创建但排期失败，保留返回的 `workoutId`，先通过
+`get_garmin_scheduled_workouts` 查询目标日期；仍需补排时，只使用
+`schedule_garmin_workout` 重新预览和确认，不要重复创建课表。任何写操作结果不明确时，
+先只读核对，再决定下一步。
+
+开发候选已通过大陆主账号的真实 Harness 桌面验收：创建并排期、已有课表单独排期均成功，
+测试模板与两条排期已清理，原有 42 条训练库课表保留。详见[排期实测记录](docs/testing/workout-scheduling-harness-2026-10-22.md)。
+
 ### 课表删除与取消排期（0.1.17）
 
-0.1.17 新增以下 3 个课表管理工具，合计 **26 个工具**：
+0.1.17 新增以下 3 个课表管理工具（该版本共 26 个工具）：
 
 已通过大陆主账号的真实 Harness 桌面验收，详见[取消排期与删除课表实测记录](docs/testing/workout-management-harness-2026-10-18.md)。
 
@@ -191,6 +241,25 @@ Garmin 活动；它只建议先取得医疗专业人员许可，不自行诊断�
 
 ## 快速开始
 
+**0.1.21** 已对接 DSH `0.2.2-rc.1`，保留旧版范围，并允许未来 `0.x`
+客户端 SDK（包括 RC）通过 Host 的版本检查。旧插件声明的 `<0.2.2-0`
+会使新版 DSH 拒绝加载，需要安装包含本次修复的插件构建。
+SDK 升级不要求旧版 DSH 同步升级。未来版本按尽力兼容处理：接口发生破坏性
+变更时仍需适配；DSH `1.x`、Cordis `5.x` 和 React `19.x` 暂不放行。验证与边界见
+[兼容性记录](docs/testing/harness-compatibility-2026-11-05.md)。
+
+**0.1.21** 还提供原生 **Garmin 工作台**：打开一个会话，点击右下角入口，
+即可使用“账号、时间线、备注、我的训练”四个 Tab。动态账号目录不设固定数量上限，
+首次导入旧账号 ID 与会话；在账号页可新增、编辑、登录及归档，连接按需加载。
+备注及本人选择保存在本机 SQLite，可将备注导出 Markdown／JSON。
+**检查全部连接**可一键检查所有已配置账号，显示进度与结果，支持取消。账号列表和时间线
+可显示 Garmin 头像，缺失时保留账号备注首字；工作台采用蓝色三角形图标。
+本机验证与当前边界见[工作台记录](docs/testing/coach-panel-harness-2026-11-05.md)。
+
+同一份账号、时间线和备注也可通过按需启动的本机网页与共享工作区 MCP 访问。
+账号使用自由填写的备注来识别，不预设用途或人员关系。用法见
+[共享本机工作区](#共享本机工作区0121)。
+
 ### 1. 安装本插件 — 从 npm registry(推荐)
 
 ```bash
@@ -230,6 +299,80 @@ npx @deepseek-ai/dsh web
 
 ### 3. 准备登录时再配置 Garmin 账号
 
+每个账号分别选择接入方式。原有浏览器流程继续可用；新的 Personal API 方式见下方说明。
+
+#### 官方 Personal API（0.1.19 新增）
+
+**0.1.19 已提供。** 插件使用参考佳明官方 Python 客户端开发、独立维护的
+[connect-personal-api-ts](https://github.com/Likenttt/connect-personal-api-ts)，
+SDK 已以 [@likenttt/connect-personal-api-ts@0.1.0](https://www.npmjs.com/package/@likenttt/connect-personal-api-ts/v/0.1.0)
+发布到官方 npm。所需 SDK 随插件提供，使用者无需额外安装。
+SDK 负责 Personal API Key 换取令牌及其支持的数据读取。
+
+在 **Garmin 工作台 → 账号 → 添加账号** 中，选择 **Personal API**
+接入方式，选择中国区或国际区，填写账号备注和对应区域生成的 API Key，保存后点击**检查连接**。
+不要求邮箱或 Garmin 密码。请明确选择国际区 `.com` 或中国区 `.cn`；已有 Personal
+账号切换区域时必须同时填写新区域生成的 Key，原 Key 不会跨区使用。
+保存后的 Key 不会回填到设置表单，也不返回给 AI 工具。
+[真实 Harness 桌面截图](docs/assets/personal-api-guide/global-06-harness-connected.png)和
+[桌面验收报告](docs/testing/personal-api-harness-desktop-2026-10-22.md)记录了候选版的
+6 次真实读取：5 次 Personal API、1 次原大陆网页会话，全部通过。重启后设置保留，再次验证连接成功。
+
+独立 MCP 可直接使用正式 npm 包：
+
+```json
+{
+  "mcpServers": {
+    "garmin-personal": {
+      "command": "npx",
+      "args": ["-y", "--registry=https://registry.npmjs.org/", "--package", "dsh-plugin-garmin-connect@0.1.22", "garmin-connect-mcp"],
+      "env": {
+        "GARMIN_PROVIDER": "personal",
+        "GARMIN_ACCOUNT": "my-garmin",
+        "GARMIN_ALIAS": "我的佳明国际版",
+        "GARMIN_REGION": "global",
+        "GARMIN_PERSONAL_API_KEY_FILE": "/absolute/private/path/garmin-personal.key"
+      }
+    }
+  }
+}
+```
+
+密钥文件只包含 Key，使用仅所有者可访问的权限。也支持由私密环境注入
+`GARMIN_PERSONAL_API_KEY`；真实 Key 不写入可分享的 JSON、源码、截图或 AI 对话。
+这种方式不需要 `GARMIN_USERNAME` 或浏览器 session。`GARMIN_ALIAS` 是显示别名，
+`GARMIN_ACCOUNT` 是稳定的机器 ID，两者均不是邮箱。独立 MCP 保留显式地区配置：
+`GARMIN_REGION=global` 使用
+`personal.connectapi.garmin.com`，`GARMIN_REGION=cn` 使用
+`personal.connectapi.garmin.cn`；应与创建 Key 的区域对应。Personal 认证失败不会
+静默切换浏览器会话，也不会把 Key 发送到另一区域。
+
+Personal 支持其公开范围内的**读取**，包括 HRV、血氧；呼吸读取为可用的日／睡眠汇总。
+创建、删除课表和日历操作仍需单独配置**Connect 网页会话（原有方式）**账号，Personal
+当前不提供这些操作或 Webhook。原有方式虽然在 Garmin 官方页面登录，其网页会话
+数据调用并不等于 Personal API 官方授权。详见
+[图文申请指南与实测结果](docs/guides/garmin-personal-api-guide.zh-CN.md)及
+[官方申请说明](https://developer.garmin.com/gc-developer-program/personal/personal-api/)。
+
+**2026-11-02 状态更新：**大陆 Personal API 已开放，插件设置页现已允许新建和验证中国区
+Personal 账号，固定请求 `personal.connectapi.garmin.cn`。2026-10-22 的 HTTP 526 结果仅是
+当时的历史实测记录，仍保留在[端点测试报告](docs/research/personal-api-endpoint-test-report-2026-10-22.md)
+中。两区凭据始终分开保存和使用，不跨区回退。
+
+维护 SDK 时，先提交独立仓库，再运行
+`npm run sync:personal-sdk -- /absolute/path/to/connect-personal-api-ts`。
+插件内的源码快照会记录来源提交、文件哈希与版权声明。
+
+#### 浏览器 Connect 配置
+
+**0.1.21** 请使用 **Garmin 工作台 → 账号 → 添加账号**，可选择**保存账号**或
+**保存并登录**。动态目录取代固定槽位并保留导入的会话，旧设置页会引导到工作台管理。
+账号使用自由填写的备注识别，邮箱框提示“请输入这个账号的邮箱”，不设固定数量上限。
+
+##### 旧版设置（0.1.20 及更早版本）
+
+下面的五槽位操作说明仅对应 `0.1.20` 及更早版本。
+
 Harness 插件安装和启动时可以不填 Garmin 邮箱。在本机 Harness 的**插件**页面打开
 **dsh-plugin-garmin-connect**，找到**Garmin 账号配置**，点击 **+** 逐个添加账号，
 最多五个。每个账号分别选择中国区（cn）或国际区（global），同一区域可添加多个账号，
@@ -240,7 +383,9 @@ Harness 插件安装和启动时可以不填 Garmin 邮箱。在本机 Harness �
 稳定账号 ID；配置多个账号时，
 工具调用需指定该 ID 作为 `account` 参数，以免读取或写入错误的账号。
 
-CLI、MCP 或无界面运行时可以通过环境变量（或启动器提供的密钥存储）配置账号，
+##### 旧版环境变量配置
+
+旧版单账号 CLI、MCP 或无界面模式可以通过环境变量（或启动器提供的密钥存储）配置账号，
 请确保 `.env` 不进入版本控制。本机 Web MFA 流程会在用户确认 profile 后，由
 Host 原子保存仅所有者可访问的 DI session 文件，但绝不会保存密码、MFA 验证码或
 CAPTCHA 答案。
@@ -258,7 +403,7 @@ cp .env.example .env
 
 | 环境变量 | 必填 | 说明 |
 |---|---|---|
-| `GARMIN_USERNAME` | CLI/MCP | Garmin 账号邮箱；Harness 用户可在安装后通过插件设置填写 |
+| `GARMIN_USERNAME` | 浏览器 CLI/MCP | Garmin 账号邮箱；Harness 用户可在安装后通过插件设置填写。Personal API 不需要 |
 | `GARMIN_ACCOUNT` | ❌ | Web/CLI/MCP 隐式 session 路径使用的小写本地别名（未设置时为 `default`） |
 | `GARMIN_PASSWORD` | ✅* | 旧版直接登录密码；不要用于下方的 MFA 交互式初始化 |
 | `GARMIN_SESSION_TOKEN` | ✅* | 内联预认证令牌（仍支持，但 session 文件更安全） |
@@ -270,7 +415,7 @@ cp .env.example .env
 | `GARMIN_LOG_LEVEL` | ❌ | 日志级别：`debug` \| `info` \| `warn` \| `error` |
 | `GARMIN_ACTIVITY_DETAIL` | ❌ | `full`（默认，保留活动列表中可用的扩展字段；仅当 Garmin 提供时才包含圈数和分段摘要，且可能包含精确路线/位置）或 `compact`（精简输出）。凭据及无关账号/社交标识会被过滤。 |
 
-> \* 正常读取数据时，`GARMIN_PASSWORD`、`GARMIN_SESSION_TOKEN`、
+> \* 浏览器 Connect 读取数据时，`GARMIN_PASSWORD`、`GARMIN_SESSION_TOKEN`、
 > `GARMIN_SESSION_TOKEN_FILE` 三选一即可；本机 Web、`auth:serve` 和独立 MCP
 > 可以在三者都没有时启动，并创建隐式账号 session 文件。开始登录前仍需配置账号邮箱；
 > Harness 用户可以安装后在插件设置中填写。受保护的 session 文件比内联
@@ -287,6 +432,10 @@ cp .env.example .env
 > Token 导出不会作为 AI 可调用工具提供，也绝不要把 Token 粘贴进 AI 对话。
 
 #### 两步验证——浏览器 MFA
+
+![浏览器 MFA 登录流程：密码与验证码直接交给 Garmin](docs/assets/garmin-login-flow-no-password.svg)
+
+此图展示浏览器 MFA 流程：密码与验证码只输入 Garmin 官方页面，插件仅在用户确认账号后将会话保存到本机。
 
 当 dsh 与它的 Web UI 运行在同一台本机时，先在插件的**Garmin 账号配置**中保存
 对应区域和邮箱，再在设置页点击该账号的**登录**。每个账号分别使用自己的登录流程和
@@ -320,6 +469,15 @@ MFA 验证码或 CAPTCHA 答案。
 已登录；状态接口也不会返回 ticket 或 token。登录对话框只在用户点击该账号的设置页
 登录操作时打开。缺失或过期的 session 不会自动弹窗。
 
+如果本机 WebView 中的 Garmin 页面空白或被策略拦截，可在登录对话框中明确点击
+**兼容浏览器（CDP）**。插件会先取消当前嵌入式 flow，再用临时隔离 profile 启动一个
+由插件独占的 Chromium 兼容浏览器进程（优先 Chrome 或 Edge），并在其中打开同一张
+一次性 loopback 桥页。它不会
+连接用户日常浏览器的 profile、复制浏览器 Cookie，也不会绕过既有的 ticket → DI 换票、
+profile 确认和安全落盘检查。该后备路径绝不会自动触发；关闭兼容浏览器会取消本次 flow，
+检测到终态时会清理自己启动的浏览器与临时 profile；即使 DSH 页面消失，也会最迟在该
+一次性 flow 过期时兜底回收。
+
 打开对话框前需在对应账号卡片中保存邮箱。该 Web 流程可不设置
 `GARMIN_SESSION_TOKEN_FILE`：Host 会为每个账号使用各自独立、仅所有者可访问的
 session 文件，迁移后的旧账号沿用原路径。用户确认并成功落盘后，当前插件会清除之前
@@ -332,6 +490,10 @@ session 文件，迁移后的旧账号沿用原路径。用户确认并成功落
 owner-only session 落盘。这并不把同机
 流程扩展成远程或无限期 session 恢复保证。登录、MFA 与 profile 确认必须在桥页的
 10 分钟有效期内完成。
+
+排查 dsh 内的登录问题时，可在 Garmin 设置页底部开启“认证诊断日志（脱敏）”。Host
+日志会按顺序记录固定阶段和错误码；默认关闭，并且不会记录邮箱、密码、验证码、ticket、
+token、Cookie、完整路径或底层异常文本。
 
 完整的信任边界与数据流见[两步验证登录目标架构](#两步验证登录目标架构)。
 
@@ -350,6 +512,10 @@ garmin-connect-auth serve --account personal-cn --region cn --open
 npm run auth:serve -- --account personal --region global
 npm run auth:serve -- --account personal-cn --region cn
 ```
+
+本机登录失败时可追加 `--verbose`。它只输出结构化、脱敏的生命周期事件，例如目标目录
+预检、loopback 启动、DI 换票、profile 探测和 session 保存；不会输出账号、密码、MFA
+验证码、service ticket、token 或完整 session 路径。
 
 `serve` 会在随机 `127.0.0.1` 端口启动一次性桥页，并用系统默认浏览器打开。它不会创建
 或管理隔离的 Chrome/Playwright profile；操作系统可能复用已经运行的默认浏览器，也可能
@@ -425,9 +591,10 @@ DACL 原子创建；已有但不精确的层级和任何重解析点都会被拒
 会在写入凭据字节前应用同样严格的文件 DACL，读取 session 时还会重新验证整条目录链和
 文件 ACL。早期实现中仅靠标记的目录不再可信；请迁移到全新的专用子目录树。
 
-#### 多账号：每个账号使用独立进程
+#### 旧模式：每个账号使用独立进程
 
-当前支持的运行时模型是“每账号每进程隔离”：每个 dsh、Codex、Claude Code 或其他
+**0.1.21** 可使用[共享本机工作区](#共享本机工作区0121)，由一个本机运行时处理账号切换。
+以下是保留兼容的“每账号每进程隔离”模式：每个 dsh、Codex、Claude Code 或其他
 MCP 进程分别设置自己的 `GARMIN_USERNAME`、`GARMIN_REGION` 与 `GARMIN_ACCOUNT`（或
 显式的 `GARMIN_SESSION_TOKEN_FILE`）。每个进程都可延迟读取自己的隐式账号 session
 路径并使用正式支持的浏览器 MFA 初始化；真实中国区账号链路已完成端到端验证。
@@ -443,9 +610,8 @@ refresh token 可能轮换，否则并发写入可能互相覆盖或使凭据失
 条目时，普通 Garmin 查询默认使用该条目；有两个条目时命名为 `garmin-cn` 和
 `garmin-global`，仅在目标账号有歧义时才需要在提问中指出服务器名。
 
-这是进程隔离，不是单进程账号选择器，也不是多租户授权系统。不要把同一个 MCP
-进程共享给互不信任的用户；当前尚未实现按用户访问控制。在同一对话中切换账号和
-自动跨账号同步仍属于路线图能力。
+以上要求适用于旧模式的进程隔离。共享工作区模式会把账号选择转发给同一个本机运行时。
+两种模式都面向当前电脑用户，尚未提供给互不信任用户使用的独立访问权限。
 
 #### 下载 FIT
 
@@ -562,6 +728,7 @@ npm run test:integration
 | `.env` 已加入 `.gitignore`，不会被提交到 Git | ✅ |
 | 账号标识与凭据字段均标记为 `role('secret')` | ✅ |
 | dsh 本机 Web MFA 桥页 | ✅ 已支持；仅 loopback；真实中国区 MFA 链路已在本机通过 |
+| dsh 显式 CDP 兼容后备 | ✅ 自有 Chromium 进程、临时 profile、随机 loopback 端口；不连接日常浏览器 profile |
 | CLI `serve` 与 MCP URL elicitation | ✅ 已支持；同机共享 runtime 与 owner-only session 落盘 |
 | 旧 CLI `login --browser` / `canary` | ⚠️ 仅 Playwright 诊断，不作为认证后备 |
 | DI v2 session 绑定 username、region 与 `profileIdHash`；旧两字段 session 保持兼容 | ✅ |
@@ -589,6 +756,66 @@ username、region 和 `profileIdHash`；为兼容旧版本，无绑定的 `oauth
 本插件同时提供了一个独立的 **MCP (Model Context Protocol) 服务器**，让你可以在 OpenAI Codex、Claude Code、Claude Desktop、Cursor、Windsurf、WorkBuddy、ZCode 等任何支持 MCP 的客户端中使用相同的 Garmin 工具 — **无需安装 DeepSeek Harness**。
 
 > **当前可用性：** npm `0.1.5` 及之后版本已包含独立 MCP 入口；本地源码方式仍适合开发。
+
+### 共享本机工作区（0.1.21）
+
+本版本支持 **Node 20.19+（20.x）或 Node 22.13 及更新版本**。
+SQLite 工作区需使用 **Node 22.13 或更新版本**；Node 20.19+ 可使用原有的环境变量
+单账号 MCP 模式。
+
+需要时打开账号、时间线和备注页面：
+
+```bash
+# 无需全局安装，直接运行已发布版本：
+npx -y --package dsh-plugin-garmin-connect@0.1.22 garmin-connect-workspace open
+# 或已全局安装插件时：
+garmin-connect-workspace open
+# 本机有多个工作区时，显式选择：
+garmin-connect-workspace open --scope <scopeId> --data-directory <path>
+# 只输出本机链接，不打开系统浏览器：
+garmin-connect-workspace open --no-open
+```
+
+命令默认打开系统浏览器。所选工作区与 Harness 共用账号 ID、Garmin 会话、时间线数据
+和 SQLite 备注。添加账号时填写自由形式的账号备注，邮箱提示为“请输入这个账号的邮箱”，
+再使用对应的登录或检查连接按钮。密码与验证码在 Garmin 页面输入。备注支持导出
+Markdown／JSON，归档账号连接后仍保留本地记录。
+点击**检查全部连接**可查看所有已配置账号的检查进度与结果，并随时取消。
+检查连接时会读取可用的 Garmin 头像；没有头像时显示账号备注首字。账号备注不预设用途或人员关系。
+
+Harness 正在管理该工作区时，网页与 MCP 直接复用它的运行时。未运行 Harness 时，首次
+请求按需启动该工作区的一个本机服务进程，连续五分钟无活动后退出；不会为每个账号启动
+一个进程。打开账号列表不会同时登录全部账号或拉取全部时间线。只发现一个工作区时
+自动选择；存在多个时需明确指定 scope，不同 scope 的账号和备注相互隔离。
+如需复用已有 Harness 账号，请先启动一次升级后的 Harness，完成工作区登记。
+
+MCP 可使用以下启动配置：
+
+```json
+{
+  "mcpServers": {
+    "garmin": {
+      "command": "garmin-connect-mcp",
+      "args": ["--workspace"]
+    }
+  }
+}
+```
+
+使用源码时，将 command 改成 `node`，args 改为
+`["/absolute/path/to/garmin-connect-plugin-for-dsh/lib/mcp.js", "--workspace"]`。
+需要指定工作区时，在 `--workspace` 后追加 scope ID；可选的
+`--data-directory <path>` 用于选择存储目录。该模式不需要旧的 `GARMIN_USERNAME`
+或密码环境变量。
+
+共享连接提供 31 个工具：原有 29 个 Garmin 工具，以及 `list_garmin_accounts` 和
+`open_garmin_workspace`。先列出账号，再将稳定的 `accountId` 传给数据工具，例如
+`{"accountId":"legacy-cn","limit":5}`。多个账号时省略该参数会提示选择，不会默认
+读取某一个账号。账号列表工具不返回邮箱或凭据。`open_garmin_workspace` 只返回一条
+短期有效、仅可使用一次的本机访问链接，由用户点击打开，不会自动启动浏览器；链接
+过期后重新获取即可。MCP 初始化与发现工具不会启动本机运行时。
+
+### 旧版单账号 MCP 配置
 
 **0.1.17 新增：连接时的 Agent 执行说明。** MCP 初始化会下发 `instructions`，指导
 Agent 检查实际工具 schema、在首次读取账号数据或账号变化时确认资料、使用明确日期，
@@ -815,7 +1042,9 @@ session 文件；多个条目可共享同一个 FIT 父目录，“区域+邮箱
 及 schema 选择调用；单独更新技能或 SDK 不会给旧插件增加工具。DSH/MCP 的训练建议
 指导也已接入 `get_running_skill_advice`，宿主不会自动读取这份 Markdown 技能。
 
-技能可按用户请求调用 `create_garmin_workout`，先预览训练，经用户确认后创建。
+技能可按用户请求调用 `create_garmin_workout`，先预览训练及可选的 `scheduleDate`，
+经用户确认后执行；已有课表使用 `schedule_garmin_workout` 单独预览和确认日期。
+排期能力由 0.1.20 正式提供。
 使用 `download_garmin_activity_fit` 下载指定活动时，需在 MCP 服务的 `env` 中设置
 `GARMIN_FIT_DOWNLOAD_DIR`，值为可信本地父目录的绝对路径。完整配置步骤见随包附带的
 `references/workbuddy-setup.md`。
@@ -895,9 +1124,13 @@ GARMIN_FIT_DOWNLOAD_DIR=/absolute/path/to/garmin-fit-parent \
 node lib/mcp.js
 ```
 
-0.1.17 MCP 服务器通过标准协议暴露与 dsh 插件**相同的 26 个工具及日期语义**：
-原有 10 个工具、3 个课表管理工具，加上前述 13 个恢复与训练工具。独立 MCP 每个进程使用配置的账号，
-DSH 则支持工具级 `account` 选择。任何 AI 可调用工具都不接收密码/MFA，也不导出 Session Token；浏览器认证
+使用 Connect 网页会话账号时，旧版单账号 MCP 保留
+**29 个工具及相同的数据和日期语义**：
+原有 10 个工具、4 个课表管理工具、前述 13 个恢复与训练工具，以及
+2 个血氧与呼吸单日读取工具。Personal MCP 提供前述 **15 个兼容工具**，配置方式见
+[官方 Personal API](#官方-personal-api0119-新增)。旧版独立 MCP 每个进程使用配置的账号，
+Harness 注册 30 个工具并支持工具级 `account` 选择，共享工作区 MCP 注册 31 个工具并使用
+`accountId`。任何 AI 可调用工具都不接收密码/MFA，也不导出 Session Token；浏览器认证
 通过对话之外的本机 URL elicitation 完成，完成后由用户重试原工具。
 
 ---
@@ -1076,7 +1309,7 @@ npm run check:sdk
 
 npm alias 候选已通过 host、client declarations、client bundle 构建与 `check:sdk`，
 以及插件 **42 套、992/992 全量测试**。随后新增 8 项 SDK 锁文件校验测试，相关专项
-**28/28 通过**。当前源码共 **1,000 个用例**；全量测试发生在这 8 项新增之前，因此
+**28/28 通过**。当时源码共 **1,000 个用例**；全量测试发生在这 8 项新增之前，因此
 没有把两次运行写成一次 1,000 项全量通过。维护 SDK 的 **59/59 测试**与严格对外
 类型声明检查也已通过。较早 Git 候选的干净安装与真实账号验证在报告中单独保留。
 
@@ -1117,8 +1350,8 @@ node scripts/check-health-release.cjs \
 ```
 
 五个参数均必填，路径须为绝对路径，报告目标文件须尚不存在。脚本通过编译后的插件
-使用真实 DI 认证和 Garmin 只读请求，执行 DSH 注册的工具；随后校验 MCP 共 26 个
-工具，通过内存 MCP 连接调用 13 个恢复与训练工具，检查结果一致性与缓存复用，并回归个人
+使用真实 DI 认证和 Garmin 只读请求，执行 DSH 注册的工具；随后校验 MCP 共 29 个
+工具，通过内存 MCP 连接调用 15 个健康与训练工具，检查结果一致性与缓存复用，并回归个人
 资料、运动记录和睡眠工具。原始响应仅留在内存，终端与报告只输出状态、结构/数量及
 请求元信息。该检查不覆盖 Harness 桌面 UI，也不会重新发起浏览器登录；任一检查
 失败时进程以非零状态退出。
@@ -1134,6 +1367,7 @@ src/
 ├── auth.ts           # 私有 SSO 认证流程与本地 MFA 回调
 ├── auth-cli.ts       # 可信本地 CLI：serve 与旧版诊断命令
 ├── browser-auth-canary.ts # 隔离 Chrome DI 初始化/canary 核心
+├── cdp-browser.ts    # DSH 显式后备使用的自有隔离 Chromium 生命周期
 ├── embedded-auth-runtime.ts # Web/CLI/MCP 共用 ticket-to-session runtime
 ├── local-auth-broker.ts # 一次性 loopback/系统浏览器 broker
 ├── di-session.ts     # DI 运行时校验、刷新与安全 GET 重放
@@ -1150,7 +1384,7 @@ src/
 │   ├── running-skills.ts  # 8 种课型 + 4 套精简训练理念
 │   └── workout-schema.ts  # 训练定义 → Garmin JSON 构建器
 ├── tools/
-│   └── index.ts      # 工具定义与注册（26 个工具）
+│   └── index.ts      # 工具定义与注册（动态 Harness 注册 30 个）
 └── utils/
     ├── errors.ts      # 安全错误输出与上游日志脱敏
     ├── cache.ts       # 内存 TTL/LRU 缓存与 single-flight 刷新
@@ -1191,6 +1425,7 @@ npx @deepseek-ai/dsh plugin --profile web add dsh-plugin-garmin-connect
 - [x] **身体成分** — 体重、BMI、体脂率
 - [x] **训练库** — 查询可复用的 Garmin 训练模板
 - [x] **创建训练** — 安全预览并创建训练库条目
+- [x] **课表排期（0.1.20）** — 确认新课表或已有课表的日历日期，等待 Garmin Connect 同步
 - [x] **MCP 服务器** — 支持 Codex、Claude Code/Desktop、Cursor、Windsurf、WorkBuddy、ZCode
 - [x] **跑步教练** — 8 种课型、4 套训练理念与强制个性化问询
 - [x] **浏览器 MFA 初始化** — 已通过 dsh 本机网页、系统浏览器 `serve` 与 MCP URL elicitation 正式支持中国区和国际区账号；两区真实 MFA 均已通过，并持续扩展兼容性测试
@@ -1212,7 +1447,7 @@ npx @deepseek-ai/dsh plugin --profile web add dsh-plugin-garmin-connect
   - [ ] 增加显式开启的单向轮询同步；dsh 运行时定期检查，重启后补查
   - [ ] 首版不做双向同步、自动删除或 Garmin 全量元数据镜像
 - [ ] **Webhook 推送** — 活动上传实时通知
-- [ ] **OAuth 2.0** — 等待 Garmin 开放个人用途的官方 API 后迁移
+- [x] **官方 Personal API（0.1.19）** — DSH 与 MCP 支持 API Key／token 接入、地区／别名／Key 设置，以及 15 个兼容的读取／本地工具
 
 ---
 
