@@ -28,7 +28,7 @@ describe('shared workspace MCP adapter', () => {
     const test = await setup()
     try {
       const tools = await test.client.listTools()
-      expect(tools.tools).toHaveLength(31)
+      expect(tools.tools).toHaveLength(32)
       expect(test.client.getInstructions()).toContain('set accountId on account-data tools')
       expect(test.client.getInstructions()).not.toContain('This MCP process is bound to one configured Garmin account')
       expect(test.dependencies.resolveWorkspace).not.toHaveBeenCalled()
@@ -39,9 +39,30 @@ describe('shared workspace MCP adapter', () => {
       expect(test.owner.openPage).not.toHaveBeenCalled()
       await test.client.callTool({ name: 'get_garmin_activities', arguments: { accountId: 'account-b', limit: 3 } })
       expect(test.owner.invokeTool).toHaveBeenLastCalledWith('get_garmin_activities', { account: 'account-b', limit: 3 })
+      await test.client.callTool({ name: 'get_garmin_activity_splits', arguments: { accountId: 'account-b', activityId: 42 } })
+      expect(test.owner.invokeTool).toHaveBeenLastCalledWith('get_garmin_activity_splits', { account: 'account-b', activityId: 42 })
       expect(test.dependencies.connectWorkspace).toHaveBeenCalledTimes(1)
     } finally { await test.close() }
     expect(test.owner.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the selected account and the full review together during a workspace call', async () => {
+    const test = await setup()
+    try {
+      const review = [{
+        id: 42, fitSplits: { status: 'ok', activityId: 42, laps: [{ lap: 1, pacePerKm: '4:55' }] },
+      }]
+      test.owner.invokeTool.mockResolvedValueOnce(review)
+      const result = await test.client.callTool({
+        name: 'get_garmin_activities',
+        arguments: { accountId: 'account-b', detail: 'full', limit: 1, offset: 2 },
+      })
+      expect(body(result)).toEqual(review)
+      expect(test.owner.invokeTool).toHaveBeenCalledTimes(1)
+      expect(test.owner.invokeTool).toHaveBeenCalledWith('get_garmin_activities', {
+        account: 'account-b', detail: 'full', limit: 1, offset: 2,
+      })
+    } finally { await test.close() }
   })
 
   it('keeps ambiguous-account errors visible and sends MFA back to the account page', async () => {

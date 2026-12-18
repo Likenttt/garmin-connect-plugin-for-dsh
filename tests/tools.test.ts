@@ -39,7 +39,7 @@ describe('Tools Utils', () => {
     })
   })
 
-  it('registers all twenty-nine non-secret Garmin tools for the DSH adapter', () => {
+  it('registers all thirty non-secret Garmin tools for the DSH adapter', () => {
     const definitions: Array<{ name: string; description?: string; parameters?: any }> = []
     const ctx = {
       tools: { register: (definition: { name: string }) => definitions.push(definition) },
@@ -84,6 +84,7 @@ describe('Tools Utils', () => {
       'get_garmin_race_predictions',
       'get_garmin_race_predictions_range',
       'get_garmin_activities',
+      'get_garmin_activity_splits',
       'get_garmin_sleep',
       'get_garmin_steps',
       'get_garmin_heart_rate',
@@ -102,6 +103,26 @@ describe('Tools Utils', () => {
       expect(definition.parameters.properties.account).toMatchObject({
         type: 'string', pattern: '^[a-z][a-z0-9_-]{0,31}$',
       })
+    }
+
+    const splits = definitions.find(tool => tool.name === 'get_garmin_activity_splits')!
+    expect(splits.parameters).toMatchObject({
+      type: 'object', required: ['activityId'], additionalProperties: false,
+      properties: {
+        activityId: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
+        ranges: {
+          type: 'array', maxItems: 20,
+          items: {
+            type: 'object', required: ['fromLap', 'toLap'], additionalProperties: false,
+            properties: { fromLap: { type: 'integer', minimum: 1 }, toLap: { type: 'integer', minimum: 1 } },
+          },
+        },
+      },
+    })
+    for (const name of ['get_garmin_activities', 'get_garmin_activity_splits']) {
+      const description = definitions.find(tool => tool.name === name)!.description
+      expect(description).toContain('ranges')
+      expect(description).toContain('fastest splits')
     }
 
     const downloadFit = definitions.find(

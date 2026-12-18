@@ -23,7 +23,7 @@ const healthRoutes = [
 ] as const
 
 describe('MCP adapter', () => {
-  it('exposes the same twenty-nine non-secret Garmin tools as the plugin', async () => {
+  it('exposes the same thirty non-secret Garmin tools as the plugin', async () => {
     const service = serviceStub()
     const server = createMcpServer(service as any)
     const client = new Client({ name: 'test-client', version: '1.0.0' })
@@ -43,6 +43,7 @@ describe('MCP adapter', () => {
         'get_garmin_spo2',
         'get_garmin_respiration',
         'get_garmin_activities',
+        'get_garmin_activity_splits',
         'get_garmin_sleep',
         'get_garmin_steps',
         'get_garmin_heart_rate',
@@ -176,6 +177,21 @@ describe('MCP adapter', () => {
       await client.close()
       await server.close()
     }
+  })
+
+  it('requires a single activity and forwards lap ranges without accepting local paths', async () => {
+    const service = serviceStub()
+    service.getActivitySplits.mockResolvedValue({ lapCount: 22 })
+    await withMcpClient(service, async client => {
+      const name = 'get_garmin_activity_splits'
+      for (const args of [{}, { activityId: 0 }, { activityId: 1, path: 'personal.fit' }]) {
+        expect((await client.callTool({ name, arguments: args })).isError).toBe(true)
+      }
+      expect(service.getActivitySplits).not.toHaveBeenCalled()
+      const args = { activityId: 42, ranges: [{ fromLap: 1, toLap: 3 }] }
+      await client.callTool({ name, arguments: args })
+      expect(service.getActivitySplits).toHaveBeenCalledWith(args)
+    })
   })
 
   it('passes workout confirmation through the shared service', async () => {
@@ -703,6 +719,7 @@ function serviceStub() {
     getProfile: jest.fn().mockResolvedValue({}),
     getRunningAdvice: jest.fn().mockResolvedValue({}),
     createWorkout: jest.fn().mockResolvedValue({}),
+    getActivitySplits: jest.fn(),
     downloadActivityFit: jest.fn().mockResolvedValue({}),
     getHealthMetric: jest.fn().mockResolvedValue({}),
   }

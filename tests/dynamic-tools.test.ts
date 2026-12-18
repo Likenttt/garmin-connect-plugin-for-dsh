@@ -87,11 +87,14 @@ it('keeps the dynamic tool catalog usable when Connect is added after a Personal
   const f = fixture([personal])
   const args = { name: 'Easy', steps: [{ type: 'warmup', endCondition: 'time', endValue: 600 }] }
   try {
-    expect(f.definitions.size).toBe(30)
+    expect(f.definitions.size).toBe(31)
+    const splits = f.tool('get_garmin_activity_splits')
+    expect(splits.parameters.required).toEqual(['activityId'])
     const create = f.tool('create_garmin_workout')
     expect(await create.execute({ account: personal.accountId, ...args })).toMatchObject({ error: true })
     expect(personal.fixtureClient.addWorkout).not.toHaveBeenCalled()
     f.replace([personal, connect])
+    expect(f.tool('get_garmin_activity_splits')).toBe(splits)
     expect(await create.execute({ account: connect.accountId, ...args }))
       .toMatchObject({ requiresConfirmation: true, accountId: connect.accountId })
     expect(connect.fixtureClient.addWorkout).not.toHaveBeenCalled()

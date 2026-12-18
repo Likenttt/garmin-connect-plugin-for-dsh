@@ -11,6 +11,7 @@ import {
 } from './session-store'
 import {
   GARMIN_BROWSER_AUTH_COMMAND,
+  GarminAccountChangedError,
   GarminAuthenticationRequiredError,
   PublicToolError,
 } from './utils/errors'
@@ -320,7 +321,7 @@ export class GarminDiSessionRuntime {
 
   private assertActive(): void {
     if (this.invalidated || this.shared.retired) {
-      throw new PublicToolError(DI_SESSION_INVALIDATED_MESSAGE)
+      throw new GarminAccountChangedError(DI_SESSION_INVALIDATED_MESSAGE)
     }
   }
 

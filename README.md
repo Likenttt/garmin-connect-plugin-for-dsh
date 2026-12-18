@@ -53,7 +53,7 @@ This open-source DeepSeek Harness plugin and MCP connector support Garmin China 
 
 | Icon | App | What it does |
 |---|---|---|
-| [<img src="https://wristtale.com/static/favicons/apple-touch-icon.png" width="32" height="32" alt="WristTale" />](https://wristtale.com) | [WristTale](https://wristtale.com) | Read TXT and Markdown on your [Garmin](https://wristtale.com/en/garmin-txt-reader), [Apple](https://wristtale.com/en/apple-watch-reader), and [Android](https://wristtale.com/en/android-watch-reader) watch |
+| [<img src="https://wristtale.com/static/favicons/apple-touch-icon.png" width="32" height="32" alt="WristTale" />](https://wristtale.com) | [WristTale](https://wristtale.com) | Read ebooks, read text, read books on txt, read ebooks on [Garmin](https://wristtale.com/en/garmin-txt-reader), [Apple](https://wristtale.com/en/apple-watch-reader), [Android](https://wristtale.com/en/android-watch-reader), [Amazfit](https://wristtale.com/en/blog/read-txt-books-on-amazfit-watch) and [HarmonyOS](https://wristtale.com/en/huawei-watch-reader) watches. |
 | [<img src="https://jiake.app/app-icon.png" width="32" height="32" alt="JiaKe.app" />](https://jiake.app) | [JiaKe.app](https://jiake.app) | Turn Garmin screenshots into polished assets |
 | [<img src="https://gamerasnap.com/static/images/appicon.png" width="32" height="32" alt="GameraSnap" />](https://gamerasnap.com) | [GameraSnap](https://gamerasnap.com) | Control your phone camera from your Garmin watch |
 | [<img src="https://wristalbum.wristtale.com/app-icon.svg" width="32" height="32" alt="WristAlbum" />](https://wristalbum.wristtale.com) | [WristAlbum](https://wristalbum.wristtale.com) | Keep a private photo album on your Garmin |
@@ -68,11 +68,11 @@ This plugin connects [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-
 
 ### Registered Tools
 
-Version **0.1.21 registers 30 tools in Harness** (including `list_garmin_accounts`) and **31 tools in shared-workspace MCP** (also including `open_garmin_workspace`). The selected account's provider determines which operations are available.
-Legacy single-account Connect MCP retains **29 tools**. Of those base tools, twenty-four provide queries or local advice without writing;
+**Harness registers 31 tools** (including `list_garmin_accounts`) and **32 tools in shared-workspace MCP** (also including `open_garmin_workspace`). The selected account's provider determines which operations are available.
+Legacy single-account Connect MCP exposes **30 tools**. Of those base tools, twenty-five provide queries or local advice without writing;
 `download_garmin_activity_fit` writes one local file on the MCP/dsh host. Creating, scheduling or deleting
 a workout and cancelling a calendar entry change Garmin data after explicit confirmation.
-Legacy Personal MCP servers expose **15 compatible tools** for Garmin reads,
+Legacy Personal MCP servers expose **16 compatible tools** for Garmin reads,
 local FIT downloads and local coaching knowledge. Harness and shared-workspace MCP
 keep stable tool catalogs and route each call by the selected account’s capabilities.
 The 13 recovery and training tools introduced in 0.1.14 depend on
@@ -84,6 +84,7 @@ the published maintained SDK through an exact npm alias; see
 | `list_garmin_accounts` | Find stable account IDs by account note; available in Harness and shared-workspace MCP | `{"limit": 20}` |
 | `open_garmin_workspace` | Get a one-use link to the local management page; shared-workspace MCP only | `{}` |
 | `get_garmin_activities` | Fetch recent activities (runs, rides, swims…) with full detail by default; `compact` is optional | `{"limit": 5}` |
+| `get_garmin_activity_splits` | Decode the selected FIT temporarily, with local lap pace and optional one-based inclusive ranges | `{"activityId":123456789,"ranges":[{"fromLap":1,"toLap":3}]}` |
 | `get_garmin_sleep` | Sleep score, duration, and stage breakdown for a date or range | `{"startDate": "2023-10-01", "endDate": "2023-10-02"}` |
 | `get_garmin_steps` | Step totals for a date or range; goal/distance appear only when Garmin supplies them | `{"startDate": "2023-10-01"}` |
 | `get_garmin_heart_rate` | Resting, max, and min heart rate for a date or range | `{"startDate": "2023-10-01", "endDate": "2023-10-02"}` |
@@ -94,6 +95,10 @@ the published maintained SDK through an exact npm alias; see
 | `download_garmin_activity_fit` | Download an activity's original archive and safely extract its single FIT file to the account directory under the configured host parent | `{"activityId": 123456789}` |
 | `create_garmin_workout` | Preview and confirm a structured workout; optionally schedule it on `scheduleDate` | `{"name": "Threshold 3×8min", "steps": [...], "scheduleDate": "2026-10-24"}` |
 | `schedule_garmin_workout` | Preview and confirm a calendar date for an existing workout | `{"workoutId": "123456", "date": "2026-10-24"}` |
+
+To review the latest activity, call `get_garmin_activities` with `{"limit":1,"detail":"full"}`. A single result includes laps in `fitSplits.laps` from a temporary FIT download. No export folder is needed. If the FIT has no laps (`no_laps`) or cannot be read (`failed`), the activity summary remains available. Compact and list queries skip FIT downloads. For a review from a list, call `get_garmin_activity_splits` for the selected activity on the same account.
+
+The splits tool returns lap metrics and up to 20 requested lap ranges. Pace uses total timer time divided by total distance, excluding pauses. Only match lap numbers to kilometres when `kilometerAligned` is true and the lap is within `completeKilometers`. Five-kilometre blocks stop at the first non-kilometre lap. For an exact interval, check the returned distance and timer time. A fastest split can start anywhere in the activity. If an old workspace owns the connection, update and restart that host too.
 
 #### Recovery and training tools (introduced in 0.1.14)
 
@@ -352,7 +357,7 @@ For standalone MCP, use the released package:
   "mcpServers": {
     "garmin-personal": {
       "command": "npx",
-      "args": ["-y", "--registry=https://registry.npmjs.org/", "--package", "dsh-plugin-garmin-connect@0.1.22", "garmin-connect-mcp"],
+      "args": ["-y", "--registry=https://registry.npmjs.org/", "--package", "dsh-plugin-garmin-connect@0.1.23", "garmin-connect-mcp"],
       "env": {
         "GARMIN_PROVIDER": "personal",
         "GARMIN_ACCOUNT": "my-garmin",
@@ -455,7 +460,7 @@ dependency rather than your current directory. The plugin loads the workspace
 | `GARMIN_CACHE_TTL` | ❌ | Cache duration in seconds (default: `300`) |
 | `GARMIN_REQUEST_TIMEOUT_MS` | ❌ | Garmin request timeout in milliseconds (default: `15000`) |
 | `GARMIN_LOG_LEVEL` | ❌ | `debug` \| `info` \| `warn` \| `error` |
-| `GARMIN_ACTIVITY_DETAIL` | ❌ | `full` (default; preserves available expanded activity-list fields, including lap counts and split summaries when Garmin supplies them; may include precise route/location) or `compact` (smaller output). Credentials and unrelated account/social identifiers are filtered. |
+| `GARMIN_ACTIVITY_DETAIL` | ❌ | `full` (default; preserves available expanded activity-list fields, including lap counts and split summaries when Garmin supplies them; filters structured coordinates and routes) or `compact` (smaller output). Credentials and unrelated account/social identifiers are filtered. |
 
 > \* Browser Connect data access needs one of `GARMIN_PASSWORD`, `GARMIN_SESSION_TOKEN`,
 > or `GARMIN_SESSION_TOKEN_FILE`. The local Web, `auth:serve`, and
@@ -888,7 +893,7 @@ Open the account, timeline and notes page when needed:
 
 ```bash
 # Run directly from the released package, without a global installation:
-npx -y --package dsh-plugin-garmin-connect@0.1.22 garmin-connect-workspace open
+npx -y --package dsh-plugin-garmin-connect@0.1.23 garmin-connect-workspace open
 # Or, if the package is already installed globally:
 garmin-connect-workspace open
 # Select explicitly when multiple local workspaces exist:
@@ -934,7 +939,7 @@ as its arguments. Append the scope ID after `--workspace` when needed; an
 optional `--data-directory <path>` selects the workspace storage directory.
 No legacy `GARMIN_USERNAME` or password variables are needed for this mode.
 
-The connection advertises 31 tools: the existing 29 Garmin tools plus
+The connection advertises 32 tools: the existing 30 Garmin tools plus
 `list_garmin_accounts` and `open_garmin_workspace`. First find a stable
 `accountId`, then pass it to account-data tools, for example
 `{"accountId":"legacy-cn","limit":5}`. With multiple accounts, omission
@@ -1273,9 +1278,9 @@ session contents, password, or MFA code. Restrict those files' permissions and
 never commit them. The Codex and Claude Code examples forward path variables
 instead. MCP results can place sleep, heart-rate, weight, activity, and location
 data in the selected model's context; review that client's data controls. Full
-activity detail is the default and may include precise route/location data;
-choose `compact` per call or through `GARMIN_ACTIVITY_DETAIL` for smaller output.
-FIT bytes and the complete local/account path remain on the MCP host. Only the
+activity detail filters structured locations by default. Titles can still contain place names.
+Choose `compact` per call or through `GARMIN_ACTIVITY_DETAIL` for smaller output.
+FIT bytes and the complete local/account path remain on the MCP host. For explicit file exports, only the
 activity ID, file name, size, and hash enter model context; locate the file
 using your configured parent and the documented account-directory rule.
 
@@ -1298,13 +1303,13 @@ node lib/mcp.js
 ```
 
 With Connect web-session authentication, legacy single-account MCP exposes
-**29 tools with the same data and date semantics**: the original ten tools, four workout management tools, and the
+**30 tools with the same data and date semantics**: the original ten tools, FIT split analysis, four workout management tools, and the
 13 recovery and training tools plus two daily blood oxygen/respiration tools listed above.
-Personal MCP servers expose the **15 compatible tools** described in the
+Personal MCP servers expose the **16 compatible tools** described in the
 [Personal API configuration](#official-personal-api-introduced-in-0119).
 Account selection differs: each legacy MCP process uses its configured account,
-Harness has 30 tools and accepts an explicit `account` selector, and shared-workspace
-MCP has 31 tools and accepts `accountId`.
+Harness has 31 tools and accepts an explicit `account` selector, and shared-workspace
+MCP has 32 tools and accepts `accountId`.
 No AI-callable tool accepts a password/MFA code or exports a session token.
 Browser authentication is an out-of-band local URL elicitation, and the user
 must retry the original tool after completion.
@@ -1557,7 +1562,7 @@ node scripts/check-health-release.cjs \
 All five flags are required; path arguments must be absolute and the report
 destination must not already exist. The runner uses real DI authentication and
 read-only Garmin requests through the compiled plugin's DSH tool registry. It
-also checks all 29 MCP registrations, calls the 15 health and training tools through an
+also checks all 30 MCP registrations, calls the 15 health and training tools through an
 in-memory MCP connection, verifies response parity and cache reuse, and checks
 profile/activity/sleep regressions. Raw responses remain in memory; terminal
 and report output contain only status, response shape/count and request

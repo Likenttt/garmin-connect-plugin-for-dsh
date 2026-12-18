@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.23] - 2026-12-18
+
+### Added
+- Full single-activity queries with an explicit `limit: 1` now read FIT laps automatically. Missing laps and read failures preserve the summary. Compact and list queries skip automatic downloads.
+- Added read-only `get_garmin_activity_splits` to Harness and MCP for Connect and Personal accounts. It decodes one temporary FIT locally, computes timer pace and inclusive lap ranges, and reports complete 5 km blocks up to the first irregular lap. No export directory is required.
+
+### Changed
+- Discard in-flight activity results if the selected account changes during FIT decoding.
+- Filter structured coordinates, routes, location names and additional account identifiers from full activity results, including responses forwarded from older workspace owners. Activity titles can still contain place names.
+
 ## [0.1.22] - 2026-11-06
 
 ### Fixed

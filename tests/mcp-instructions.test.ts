@@ -28,6 +28,18 @@ describe('MCP connection instructions', () => {
     })
   })
 
+  it('directs every single review to consult laps without downloading a list', async () => {
+    await withClient(async client => {
+      const instructions = client.getInstructions() ?? ''
+      expect(instructions).toContain('fitSplits.laps')
+      expect(instructions).toContain('get_garmin_activity_splits')
+      const { tools } = await client.listTools()
+      const activities = tools.find(t => t.name === 'get_garmin_activities')
+      expect(activities?.description).toContain('limit=1')
+      expect(activities?.description).toContain('no_laps')
+    })
+  })
+
   it('keeps initialization and tool discovery passive', async () => {
     await withClient(async (client, service) => {
       const { tools } = await client.listTools()
@@ -68,6 +80,7 @@ function serviceStub() {
     getProfile: jest.fn(),
     getRunningAdvice: jest.fn(),
     createWorkout: jest.fn(),
+    getActivitySplits: jest.fn(),
     downloadActivityFit: jest.fn(),
     getHealthMetric: jest.fn(),
     getScheduledWorkouts: jest.fn(),

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { sanitizeActivityValue } from './utils/format'
 import { PublicToolError } from './utils/errors'
 import { defaultWorkspaceDirectory, listWorkspaces, normalizeWorkspace, readWorkspaceEndpoint,
   registerWorkspace, type WorkspaceDescriptor, type WorkspaceEndpoint } from './workspace-runtime'
@@ -113,7 +114,16 @@ export async function connectWorkspace(input: WorkspaceDescriptor, options: Work
   return {
     call: (name, payload, signal) => request(`/internal/coach/${segment(name)}`, payload, signal),
     auth: (name, payload, signal) => request(`/internal/auth/${segment(name)}`, payload, signal),
-    invokeTool: (name, payload, signal) => request(`/internal/tool/${segment(name)}`, payload, signal),
+    async invokeTool(name, payload, signal) {
+      const result = await request(`/internal/tool/${segment(name)}`, payload, signal)
+      // A previously started Harness or daemon may still run an older formatter.
+      if (name === 'get_garmin_activities') return sanitizeActivityValue(result)
+      if (name === 'get_garmin_activity_splits' && result && typeof result === 'object'
+        && 'message' in result && result.message === 'Unknown Garmin tool.') {
+        return { error: true, message: 'Update the Garmin plugin in the shared workspace and restart its host before requesting FIT laps.' }
+      }
+      return result
+    },
     async configure(config) {
       const target = await endpoint()
       const snapshot: unknown = JSON.parse(JSON.stringify(config))

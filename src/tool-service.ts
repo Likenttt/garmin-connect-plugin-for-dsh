@@ -3,8 +3,9 @@ import { chmod, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { GarminRegion } from './config'
-import { exportFitFromZip, fitAccountOutputDirectory } from './fit-export'
-import type { ActivityDetail } from './utils/format'
+import { exportFitFromZip, fitAccountOutputDirectory, readFitFromZip } from './fit-export'
+import { decodeActivitySplits, NoLapRecordsError, validateSplitArgs, type SplitArgs } from './activity-splits'
+import type { ActivityDetail, FormattedActivity } from './utils/format'
 import {
   RUNNING_SKILLS,
   TRAINING_PHILOSOPHIES,
@@ -23,7 +24,7 @@ import {
   validateWorkoutDef,
 } from './knowledge/workout-schema'
 import type { WorkoutDef } from './knowledge/workout-schema'
-import { PublicToolError, publicErrorMessage } from './utils/errors'
+import { GarminAccountChangedError, GarminAuthenticationRequiredError, PublicToolError, publicErrorMessage } from './utils/errors'
 import { parseLocalDate } from './utils/date'
 import { HEALTH_TOOLS } from './health-tools'
 import type { GarminRecoveryDataClient, HealthMetricArgs, HealthMetricMethod } from './health-tools'
@@ -278,13 +279,32 @@ export class GarminToolService {
     return Reflect.apply(action, this.client, parameters)
   }
 
-  async getActivities(args: ActivityArgs = {}): Promise<unknown[]> {
+  async getActivities(args: ActivityArgs = {}): Promise<FormattedActivity[]> {
     const limit = Math.min(Math.max(Math.trunc(args.limit ?? 5), 1), 100)
     const offset = Math.max(Math.trunc(args.offset ?? 0), 0)
     const detail = args.detail ?? this.options.activityDetail
+    // A short page from a list query must never trigger an archive download.
+    const singleFull = detail === 'full' && args.limit === 1
     const activities = await this.client.getActivities(offset, limit)
-    return (activities as Record<string, unknown>[])
+    const rows = (activities as Record<string, unknown>[])
       .map(activity => formatActivity(activity, detail))
+    if (!singleFull || rows.length !== 1) return rows
+
+    const [row] = rows
+    const id = typeof row.id === 'string' && /^[1-9]\d*$/.test(row.id) ? Number(row.id) : row.id
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) {
+      row.fitSplits = { status: 'failed', message: 'Missing or invalid activity ID.' }
+      return rows
+    }
+    try {
+      row.fitSplits = { status: 'ok', ...await this.getActivitySplits({ activityId: id }) }
+    } catch (error) {
+      if (error instanceof GarminAccountChangedError || error instanceof GarminAuthenticationRequiredError) throw error
+      row.fitSplits = error instanceof NoLapRecordsError
+        ? { status: 'no_laps', message: error.message }
+        : { status: 'failed', message: 'Could not read FIT laps. Only the activity summary is available.' }
+    }
+    return rows
   }
 
   async downloadActivityFit(
@@ -307,38 +327,30 @@ export class GarminToolService {
       this.options.accountRegion,
     )
 
-    let temporaryDirectory: string | undefined
+    const metadata = await this.withActivityArchive(args.activityId, zipPath =>
+      exportFitFromZip({ activityId: args.activityId, outputDir: accountOutputDirectory, zipPath }))
+    return {
+      success: true, activityId: args.activityId, fileName: metadata.fileName,
+      sizeBytes: metadata.sizeBytes, sha256: metadata.sha256,
+    }
+  }
+
+  async getActivitySplits(args: SplitArgs) {
+    validateSplitArgs(args)
+    const bytes = await this.withActivityArchive(args.activityId, zipPath => readFitFromZip({ zipPath }))
+    return { activityId: args.activityId, ...await decodeActivitySplits(bytes, args.ranges) }
+  }
+
+  private async withActivityArchive<T>(activityId: number, read: (zipPath: string) => Promise<T>): Promise<T> {
+    const temporaryDirectory = await mkdtemp(join(tmpdir(), 'garmin-connect-fit-'))
     try {
-      temporaryDirectory = await mkdtemp(join(tmpdir(), 'garmin-connect-fit-'))
       if (process.platform !== 'win32') await chmod(temporaryDirectory, 0o700)
-
-      await this.client.downloadOriginalActivityZip(
-        args.activityId,
-        temporaryDirectory,
-      )
-      const metadata = await exportFitFromZip({
-        activityId: args.activityId,
-        outputDir: accountOutputDirectory,
-        // Never trust an upstream-returned path; the SDK contract writes this
-        // fixed file name inside the private directory we just created.
-        zipPath: join(temporaryDirectory, `${args.activityId}.zip`),
-      })
-
-      return {
-        success: true,
-        activityId: args.activityId,
-        fileName: metadata.fileName,
-        sizeBytes: metadata.sizeBytes,
-        sha256: metadata.sha256,
-      }
+      await this.client.downloadOriginalActivityZip(activityId, temporaryDirectory)
+      // Ignore paths returned by the upstream client.
+      return await read(join(temporaryDirectory, activityId + '.zip'))
     } finally {
-      if (temporaryDirectory) {
-        // The FIT file is already committed with exclusive-create semantics.
-        // A rare best-effort temp cleanup failure must not turn that success
-        // into an error that encourages an unsafe duplicate retry.
-        await rm(temporaryDirectory, { recursive: true, force: true })
-          .catch(() => undefined)
-      }
+      // A cleanup failure must not trigger a duplicate export.
+      await rm(temporaryDirectory, { recursive: true, force: true }).catch(() => undefined)
     }
   }
 

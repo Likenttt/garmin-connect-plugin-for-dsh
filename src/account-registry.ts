@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 import { defaultAccountSessionPath } from './account-session'
 import type { Config, GarminProvider, GarminRegion, ResolvedAccountConfig } from './config'
 import type { GarminClientLike } from './client'
-import { PublicToolError } from './utils/errors'
+import { GarminAccountChangedError, PublicToolError } from './utils/errors'
 import { AccountCatalog, AccountRegistryError, type CatalogAccount, type CatalogCredentials } from './account-catalog'
 
 export { AccountRegistryError } from './account-catalog'
@@ -375,5 +375,5 @@ function asRegistryError(error: unknown): AccountRegistryError {
   return error instanceof AccountRegistryError ? error : new AccountRegistryError('storage_unavailable')
 }
 function changedAccountError(): PublicToolError {
-  return new PublicToolError('Garmin account configuration changed; retry with the current account')
+  return new GarminAccountChangedError('Garmin account configuration changed; retry with the current account')
 }

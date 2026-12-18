@@ -13,6 +13,9 @@ export class PublicToolError extends Error {
   override name = 'PublicToolError'
 }
 
+/** Discard partial results if the active account or its session changed. */
+export class GarminAccountChangedError extends PublicToolError {}
+
 /** Shared cancellation signal for terminal and browser authentication flows. */
 export class GarminAuthenticationCancelledError extends PublicToolError {
   override name = 'GarminAuthenticationCancelledError'

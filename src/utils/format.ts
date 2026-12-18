@@ -6,6 +6,8 @@
  * private account and credential data.
  */
 
+import type { ActivityFitSplits } from '../activity-splits'
+
 // ---- Activity ----
 
 /**
@@ -26,6 +28,7 @@ export interface FormattedActivity extends Record<string, unknown> {
   elevationGainMeters: number | null
   averageCadence: number | null
   /** Present only in `full` detail mode. */
+  fitSplits?: ActivityFitSplits
   eventType?: string | null
   elapsedDurationSeconds?: number | null
   movingDurationSeconds?: number | null
@@ -42,7 +45,7 @@ export type ActivityDetail = 'compact' | 'full'
  *
  * `full` (default) preserves available expanded activity fields with
  * normalized conveniences, while filtering credentials and unrelated
- * account/social identifiers. It can include precise locations. `compact`
+ * account/social identifiers. Structured locations are filtered. `compact`
  * returns a curated subset when a smaller response is preferred.
  */
 export function formatActivity(
@@ -81,10 +84,11 @@ function fullActivity(raw: Record<string, unknown>): FormattedActivity {
   const duration = Number(raw.duration) || 0
   const maxSpeed = Number(raw.maxSpeed) || 0
   const safeRaw = sanitizeActivityValue(raw) as Record<string, unknown>
+  // Only a local FIT read can populate this field.
+  delete safeRaw.fitSplits
 
   return {
-    // Preserve expanded fitness/location data, but never pass credentials or
-    // unrelated account/social identifiers into the model trajectory.
+    // Preserve expanded fitness fields after filtering private activity metadata.
     ...safeRaw,
     id: (raw.activityId as number | string) ?? '',
     name: (raw.activityName as string) ?? 'Unnamed',
@@ -358,9 +362,16 @@ const PRIVATE_ACTIVITY_KEYS = new Set([
   'calendareventid',
   'calendareventuuid',
   'privacy',
+  'userid', 'userprofileid', 'profileid', 'accountid', 'email', 'username',
+  'fullname', 'displayname', 'activityuuid', 'multidayactivityuuids',
+  'author', 'owner', 'comments', 'description', 'serialnumber', 'deviceserialnumber',
+  'mapurl', 'maplink', 'mapimage', 'boundingbox', 'address', 'city', 'street',
+  'lat', 'lon', 'long', 'lng', 'latlng', 'latlon', 'gps', 'geometry', 'geojson',
+  'position', 'startposition', 'endposition', 'route', 'track', 'trackpoints',
+  'neclat', 'neclong', 'swclat', 'swclong', 'apikey', 'personalapikey',
 ])
 
-function sanitizeActivityValue(value: unknown): unknown {
+export function sanitizeActivityValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sanitizeActivityValue)
   if (!isRecord(value)) return value
 
@@ -369,7 +380,9 @@ function sanitizeActivityValue(value: unknown): unknown {
     const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, '')
     if (
       PRIVATE_ACTIVITY_KEYS.has(normalizedKey)
-      || normalizedKey.startsWith('ownerprofileimageurl')
+      || /latitude|longitude|polyline|coordinate|location|gpspoints|trackpoints|routepoints/.test(normalizedKey)
+      || /^(start|end|position|startposition|endposition|center)(lat|long|lng|lon)$/.test(normalizedKey)
+      || /(?:emailaddress|profileimageurl|displayname|fullname|userprofileid|accountid)/.test(normalizedKey)
     ) {
       continue
     }

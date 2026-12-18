@@ -5,7 +5,7 @@ import type { GarminClientLike } from './client'
 import { MAX_ZIP_BYTES } from './fit-export'
 import { GarminPersonalApiClient, PersonalApiError } from './vendor/connect-personal-api/index'
 import { MemoryCache } from './utils/cache'
-import { PublicToolError } from './utils/errors'
+import { GarminAccountChangedError, PublicToolError } from './utils/errors'
 
 type PersonalSdk = GarminPersonalApiClient
 
@@ -71,7 +71,7 @@ export class GarminPersonalClient implements GarminClientLike {
   }
 
   private assertActive(): void {
-    if (!this.active || !this.sdk) throw new PublicToolError('Garmin account configuration changed; retry with the current account')
+    if (!this.active || !this.sdk) throw new GarminAccountChangedError('Garmin account configuration changed; retry with the current account')
   }
 
   private async request<T>(action: (sdk: PersonalSdk) => Promise<T>): Promise<T> {

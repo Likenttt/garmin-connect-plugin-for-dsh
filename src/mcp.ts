@@ -11,6 +11,7 @@ import {
 } from './account-session'
 import { createGarminClient } from './client-factory'
 import type { Config } from './config'
+import { ACTIVITIES_DESCRIPTION, SPLIT_DESCRIPTION, type SplitArgs } from './activity-splits'
 import { HEALTH_TOOLS } from './health-tools'
 import type { HealthMetricArgs } from './health-tools'
 import { McpGarminAuthCoordinator } from './mcp-auth'
@@ -51,6 +52,7 @@ import type {
 type ToolService = Pick<
   GarminToolService,
   | 'getActivities'
+  | 'getActivitySplits'
   | 'getSleep'
   | 'getSteps'
   | 'getHeartRate'
@@ -246,13 +248,28 @@ export function createMcpServer(
 
   register(
     'get_garmin_activities',
-    'Fetch recent Garmin activities with full detail by default; request compact for a smaller response. Full preserves expanded fields supplied by Garmin and may include precise locations.',
+    ACTIVITIES_DESCRIPTION,
     {
       limit: z.number().int().min(1).max(100).optional(),
       offset: z.number().int().min(0).optional(),
-      detail: z.enum(['compact', 'full']).optional(),
+      detail: z.enum(['compact', 'full']).optional().describe('Full by default, with structured locations filtered. Use compact for simple lookups.'),
     },
     (args: ActivityArgs) => invokeTool(() => service.getActivities(args)),
+  )
+
+  register(
+    'get_garmin_activity_splits',
+    SPLIT_DESCRIPTION,
+    {
+      activityId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+      ranges: z.array(z.object({
+        fromLap: z.number().int().positive(),
+        toLap: z.number().int().positive(),
+      }).strict()).max(20).optional(),
+    },
+    (args: SplitArgs) => invokeTool(() => service.getActivitySplits(args)),
+    READ_ONLY_ANNOTATIONS,
+    false,
   )
 
   register(

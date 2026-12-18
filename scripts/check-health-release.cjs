@@ -262,7 +262,7 @@ async function main() {
     return result
   }
   assert(HEALTH_TOOLS.length === 15 && SDK_HEALTH_METHODS.length === 13)
-  const expectedToolCount = 14 + HEALTH_TOOLS.length
+  const expectedToolCount = 15 + HEALTH_TOOLS.length
   for (const definition of HEALTH_TOOLS) {
     // SDK 1.7.0 exposes the original 13 methods. The two daily wellness
     // methods use its authenticated HTTP transport through GarminClient.
@@ -357,7 +357,7 @@ async function main() {
         }
         for (const baseline of [
           { name: 'get_garmin_profile', args: {} },
-          { name: 'get_garmin_activities', args: { limit: 1 } },
+          { name: 'get_garmin_activities', args: { limit: 1, detail: 'compact' } },
           { name: 'get_garmin_sleep', args: { startDate: report.date, endDate: report.date } },
         ]) {
           try {

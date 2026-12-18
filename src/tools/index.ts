@@ -3,9 +3,10 @@ import type { GarminClientLike } from '../client'
 import type { AccountSource } from '../account-registry'
 import { PERSONAL_TOOL_NAMES } from '../personal-capabilities'
 import type { Config, GarminRegion } from '../config'
+import { ACTIVITIES_DESCRIPTION, SPLIT_DESCRIPTION, type SplitArgs } from '../activity-splits'
 import { HEALTH_TOOLS } from '../health-tools'
 import type { HealthMetricArgs } from '../health-tools'
-import { PublicToolError, publicErrorMessage } from '../utils/errors'
+import { GarminAccountChangedError, PublicToolError, publicErrorMessage } from '../utils/errors'
 import {
   GarminToolService,
   INTENSITY_GUIDANCE_PREFERENCES,
@@ -79,14 +80,16 @@ export function registerTools(ctx: Context, accountsOrSource: readonly GarminToo
       registeredCount += 1
     }
   } }
-  const services = new Map<string, {
+  type ServiceBinding = {
+    accountId: string
     client: GarminClientLike
     revision: string | undefined
     service: GarminToolService
-  }>()
-  const serviceFor = (account: GarminToolAccount): GarminToolService => {
+  }
+  const services = new Map<string, ServiceBinding>()
+  const serviceFor = (account: GarminToolAccount): ServiceBinding => {
     const cached = services.get(account.accountId)
-    if (cached?.client === account.client && cached.revision === account.revision) return cached.service
+    if (cached?.client === account.client && cached.revision === account.revision) return cached
     const { accountId, alias, region, client, config } = account
     const service = new GarminToolService(client, {
       accountId, accountAlias: alias, provider: config.provider,
@@ -94,8 +97,9 @@ export function registerTools(ctx: Context, accountsOrSource: readonly GarminToo
       accountUsername: config.provider === 'personal' ? `personal:${accountId}` : config.username,
       accountRegion: region,
     })
-    services.set(accountId, { client, revision: account.revision, service })
-    return service
+    const binding = { accountId, client, revision: account.revision, service }
+    services.set(accountId, binding)
+    return binding
   }
   if (source) {
     ctx.effect(() => {
@@ -109,7 +113,7 @@ export function registerTools(ctx: Context, accountsOrSource: readonly GarminToo
       return () => { unsubscribe(); services.clear() }
     }, 'garmin-connect: dynamic tool accounts')
   }
-  const selectService = async (accountId?: string): Promise<GarminToolService> => {
+  const selectBinding = async (accountId?: string): Promise<ServiceBinding> => {
     // Do not choose a temporary "only account" while the persisted catalog is
     // still loading. Knowledge-only calls below deliberately skip this gate.
     await source?.ready()
@@ -152,6 +156,17 @@ export function registerTools(ctx: Context, accountsOrSource: readonly GarminToo
       : account.accountId).join(', ')
     throw new PublicToolError(`Multiple Garmin accounts are configured. Set account to an account ID: ${ids}.`)
   }
+  const selectService = async (accountId?: string) => (await selectBinding(accountId)).service
+  const readActivity = async <T>(accountId: string | undefined, read: (service: GarminToolService) => Promise<T>) => {
+    const binding = await selectBinding(accountId)
+    const result = await read(binding.service)
+    // The registry checks network calls, but a local FIT decode may outlive that account.
+    if (source && services.get(binding.accountId) !== binding) {
+      throw new GarminAccountChangedError('Garmin account configuration changed; retry with the current account')
+    }
+    return result
+  }
+
   // Running concepts and intake are local knowledge. Keep them usable before
   // login and without account selection; only activity enrichment reads Garmin.
   const knowledgeService = new GarminToolService({} as GarminClientLike, {
@@ -235,12 +250,7 @@ export function registerTools(ctx: Context, accountsOrSource: readonly GarminToo
   // ------------------------------------------------------------------
   tools.register({
     name: 'get_garmin_activities',
-    description:
-      'Retrieve the user\'s recent Garmin fitness activities (runs, rides, swims, hikes, etc.). ' +
-      'Returns available expanded activity fields by default, including split summaries when Garmin supplies them. ' +
-      'Pass detail="compact" for a smaller response. Full can include precise route/location fields ' +
-      'but filters credentials and account/social identifiers. ' +
-      'Example user query: "Show me my last 5 runs"',
+    description: ACTIVITIES_DESCRIPTION,
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -260,7 +270,7 @@ export function registerTools(ctx: Context, accountsOrSource: readonly GarminToo
         detail: {
           type: 'string',
           enum: ['compact', 'full'],
-          description: 'full (default) preserves available expanded activity fields, possibly including precise location/route data; compact returns curated fields. Credentials and account/social identifiers are filtered.',
+          description: 'full (default) preserves available expanded activity fields, filtering structured locations; compact returns curated fields. Credentials and account/social identifiers are filtered.',
         },
       },
     },
@@ -268,9 +278,40 @@ export function registerTools(ctx: Context, accountsOrSource: readonly GarminToo
     execute: async (args: ActivityArgs & AccountArgs) => {
       try {
         const { account, ...request } = args
-        return await (await selectService(account)).getActivities(request)
+        return await readActivity(account, service => service.getActivities(request))
       } catch (error) {
         return toolError(error, 'Failed to fetch activities')
+      }
+    },
+  })
+
+  tools.register({
+    name: 'get_garmin_activity_splits',
+    description: SPLIT_DESCRIPTION,
+    parameters: {
+      type: 'object', additionalProperties: false, required: ['activityId'],
+      properties: {
+        account: accountParameter,
+        activityId: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
+        ranges: {
+          type: 'array', maxItems: 20,
+          items: {
+            type: 'object', additionalProperties: false, required: ['fromLap', 'toLap'],
+            properties: {
+              fromLap: { type: 'integer', minimum: 1 },
+              toLap: { type: 'integer', minimum: 1 },
+            },
+          },
+        },
+      },
+    },
+    output: flexibleOutput,
+    execute: async (args: SplitArgs & AccountArgs) => {
+      try {
+        const { account, ...request } = args
+        return await readActivity(account, service => service.getActivitySplits(request))
+      } catch (error) {
+        return toolError(error, 'Failed to read Garmin activity splits')
       }
     },
   })

@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-garmin-connect",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "description": "A Garmin Connect plugin and MCP server with official Personal API and secure browser-based MFA for DeepSeek Harness and other AI agents",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -110,6 +110,7 @@
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.19.0",
+    "@garmin/fitsdk": "21.223.0",
     "@modelcontextprotocol/sdk": "1.30.0",
     "axios": "1.19.0",
     "axios-cookiejar-support": "5.0.5",

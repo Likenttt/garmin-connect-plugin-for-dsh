@@ -82,6 +82,7 @@ DSH 多账号调用使用工作台或旧设置页中的稳定账号 ID 作为 `a
 查询和分析数据时使用以下只读工具：
 
 - `get_garmin_activities`
+- `get_garmin_activity_splits`
 - `get_garmin_sleep`
 - `get_garmin_steps`
 - `get_garmin_heart_rate`
@@ -103,10 +104,26 @@ DSH 多账号调用使用工作台或旧设置页中的稳定账号 ID 作为 `a
 范围；比赛预测历史的首尾日期差最多 366 天，不给其他恢复范围工具套用 30 天
 上限。较长时序按问题缩小范围，避免无必要地逐日拉取夜间读数。
 
-查询活动时默认显式传入 `detail="full"`，保留 Garmin 活动列表中可用的扩展字段；圈数和分段摘要只在
-Garmin 提供时出现。若用户希望减少输出，可显式指定 `detail="compact"`。
-`full` 可能包含精确路线或位置，应向用户说明。小表格或摘要足以回答时，不要
-复述原始响应。
+## 单次活动复盘
+
+即使用户只问「这次跑得怎么样」，也要先核对逐圈数据。比赛和间歇训练同样适用。
+
+- 已确定要复盘最近一条活动时，用 `get_garmin_activities` 查询 `{"limit":1,"detail":"full"}`。
+  返回一条活动时会自动临时读取 FIT。若 `fitSplits.status="ok"`，直接用 `fitSplits.laps`，
+  无需重复查询。结合可用的配速和心率比较前后程，说明明显变化发生在哪一段。
+- 查询列表默认用 `full`，只核对 ID、里程或需要精简输出时用 `compact`。两者批量查询均不自动
+  读取 FIT。从列表中选定活动后，若没有 `fitSplits`，用同一账号和该活动的 `id` 作为
+  `activityId` 调用 `get_garmin_activity_splits`。不要逐条下载，不需要导出文件。
+- `no_laps` 表示 FIT 没有圈记录，`failed` 表示读取失败。遇到这两种情况或工具不可用时，
+  说明限制，仅分析已有摘要。不要重复下载，不要把分段摘要、最快段或圈数当作逐圈数据。
+- 活动结果过滤结构化坐标和路线，标题仍可能包含地点。只复述回答所需的信息。
+
+优先使用本地算出的 `pacePerKm`、`fiveKmBlocks` 和 `ranges`。可传
+`ranges: [{fromLap: 1, toLap: 3}]` 汇总首三圈，起止均包含。只有
+`kilometerAligned=true` 且圈号不超过 `completeKilometers` 时，才能把圈号当公里数。
+精确区间用时以分组或指定圈段的 `distanceMeters` 和 `timerSeconds` 为准。
+最快半马可能从途中开始，不能当作前 21 公里用时。手动计圈和尾段要写明实际距离。
+缺失的指标不要补零。
 
 ## 分析时避免过度推断
 

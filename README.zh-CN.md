@@ -51,7 +51,7 @@
 
 | 图标 | 应用 | 一句话介绍 |
 |---|---|---|
-| [<img src="https://wristtale.com/static/favicons/apple-touch-icon.png" width="32" height="32" alt="WristTale" />](https://wristtale.com) | [WristTale](https://wristtale.com) | 在 [Garmin](https://wristtale.com/zh/garmin-txt-reader)、[Apple](https://wristtale.com/zh/apple-watch-reader)、[Android](https://wristtale.com/zh/android-watch-reader) 手表上阅读 TXT 和 Markdown 电子书 |
+| [<img src="https://wristtale.com/static/favicons/apple-touch-icon.png" width="32" height="32" alt="WristTale" />](https://wristtale.com) | [WristTale](https://wristtale.com) | 在 [Garmin](https://wristtale.com/zh/garmin-txt-reader)、[Apple](https://wristtale.com/zh/apple-watch-reader)、[Android](https://wristtale.com/zh/android-watch-reader)、[华米（Amazfit）](https://wristtale.com/zh/blog/read-txt-books-on-amazfit-watch) 和 [HarmonyOS](https://wristtale.com/zh/huawei-watch-reader) 手表上阅读电子书 |
 | [<img src="https://jiake.app/app-icon.png" width="32" height="32" alt="JiaKe.app" />](https://jiake.app) | [JiaKe.app](https://jiake.app) | 把 Garmin 截图做成精美宣传图 |
 | [<img src="https://gamerasnap.com/static/images/appicon.png" width="32" height="32" alt="GameraSnap" />](https://gamerasnap.com) | [GameraSnap](https://gamerasnap.com) | 用佳明手表远程控制手机拍照/录像 |
 | [<img src="https://wristalbum.wristtale.com/app-icon.svg" width="32" height="32" alt="WristAlbum" />](https://wristalbum.wristtale.com) | [WristAlbum](https://wristalbum.wristtale.com) | 在佳明手表上保存私人照片相册 |
@@ -72,11 +72,11 @@
 
 ### 注册的工具
 
-**0.1.21 在 Harness 中注册 30 个工具**（包括 `list_garmin_accounts`），**共享工作区 MCP 注册 31 个工具**（另含 `open_garmin_workspace`）；实际可用操作由所选账号的接入方式决定。
-旧版单账号 Connect MCP 保留 **29 个工具**，其中 24 个用于读取数据或本地知识查询；
+**Harness 中注册 31 个工具**（包括 `list_garmin_accounts`），**共享工作区 MCP 注册 32 个工具**（另含 `open_garmin_workspace`）；实际可用操作由所选账号的接入方式决定。
+旧版单账号 Connect MCP 提供 **30 个工具**，其中 25 个用于读取数据或本地知识查询；
 `download_garmin_activity_fit` 会在 MCP/dsh 所在主机写入一个本地文件。
 创建课表、安排日期、删除课表和取消日历排期会在用户显式确认后修改 Garmin 数据。
-旧版单账号 Personal MCP 提供 **15 个兼容工具**，覆盖 Garmin 数据读取、FIT 本地下载
+旧版单账号 Personal MCP 提供 **16 个兼容工具**，覆盖 Garmin 数据读取、FIT 本地下载
 和本地训练知识查询。Harness 与共享工作区 MCP 保留稳定工具目录，并按所选账号的能力执行调用。
 0.1.14 引入的下方 13 个恢复与训练工具通过精确 npm 别名依赖已发布的维护版
 SDK，详见[自行维护的 SDK 依赖](#自行维护的-sdk-依赖)。
@@ -86,6 +86,7 @@ SDK，详见[自行维护的 SDK 依赖](#自行维护的-sdk-依赖)。
 | `list_garmin_accounts` | 按账号备注查找稳定账号 ID；Harness 与共享工作区 MCP 可用 | `{"limit": 20}` |
 | `open_garmin_workspace` | 获取本机管理页的一次性链接；仅共享工作区 MCP 提供 | `{}` |
 | `get_garmin_activities` | 获取近期运动记录，默认返回完整详情；可选 `compact` 精简模式 | `{"limit": 5}` |
+| `get_garmin_activity_splits` | 临时解析指定活动的 FIT，计算逐圈配速及可选的圈段汇总，圈号从 1 开始且包含首尾 | `{"activityId":123456789,"ranges":[{"fromLap":1,"toLap":3}]}` |
 | `get_garmin_sleep` | 获取指定日期或日期范围的睡眠评分、时长与阶段分布 | `{"startDate": "2023-10-01", "endDate": "2023-10-02"}` |
 | `get_garmin_steps` | 获取指定日期或日期范围的步数；仅当 Garmin 上游提供时才包含目标与步行距离 | `{"startDate": "2023-10-01"}` |
 | `get_garmin_heart_rate` | 查询指定日期或日期范围的静息、最高与最低心率 | `{"startDate": "2023-10-01", "endDate": "2023-10-02"}` |
@@ -96,6 +97,10 @@ SDK，详见[自行维护的 SDK 依赖](#自行维护的-sdk-依赖)。
 | `download_garmin_activity_fit` | 下载活动的原始归档，并把其中唯一的 FIT 文件安全提取到所配置父目录下的账号目录 | `{"activityId": 123456789}` |
 | `create_garmin_workout` | 预览并确认创建结构化训练；可用 `scheduleDate` 同时安排日期 | `{"name": "门槛巡航3×8分钟", "steps": [...], "scheduleDate": "2026-10-24"}` |
 | `schedule_garmin_workout` | 为已有课表预览并确认日历日期 | `{"workoutId": "123456", "date": "2026-10-24"}` |
+
+复盘最近一次活动时，给 `get_garmin_activities` 传入 `{"limit":1,"detail":"full"}`。返回唯一活动时，插件会临时读取 FIT，在 `fitSplits.laps` 中返回逐圈数据，无需配置导出目录。没有逐圈记录（`no_laps`）或读取失败（`failed`）时仍保留活动摘要。精简模式和批量查询不会自动读取 FIT。从列表中选定活动后，按需用同一账号调用 `get_garmin_activity_splits`。
+
+分段工具返回逐圈指标和最多 20 组自选圈段，配速按总计时除以总距离计算，暂停时间不计入。只有 `kilometerAligned` 为真且圈号不超过 `completeKilometers` 时，圈号才对应公里数。5 公里分组只取从起点开始连续的整公里圈。精确区间请核对返回的距离与计时，最快段可能从途中开始。如果共享工作区仍由旧版服务管理，请一并更新并重启该服务。
 
 #### 恢复与训练工具（0.1.14 新增）
 
@@ -324,7 +329,7 @@ SDK 负责 Personal API Key 换取令牌及其支持的数据读取。
   "mcpServers": {
     "garmin-personal": {
       "command": "npx",
-      "args": ["-y", "--registry=https://registry.npmjs.org/", "--package", "dsh-plugin-garmin-connect@0.1.22", "garmin-connect-mcp"],
+      "args": ["-y", "--registry=https://registry.npmjs.org/", "--package", "dsh-plugin-garmin-connect@0.1.23", "garmin-connect-mcp"],
       "env": {
         "GARMIN_PROVIDER": "personal",
         "GARMIN_ACCOUNT": "my-garmin",
@@ -412,7 +417,7 @@ cp .env.example .env
 | `GARMIN_CACHE_TTL` | ❌ | 缓存有效期，单位秒（默认 `300`） |
 | `GARMIN_REQUEST_TIMEOUT_MS` | ❌ | Garmin 请求超时，单位毫秒（默认 `15000`） |
 | `GARMIN_LOG_LEVEL` | ❌ | 日志级别：`debug` \| `info` \| `warn` \| `error` |
-| `GARMIN_ACTIVITY_DETAIL` | ❌ | `full`（默认，保留活动列表中可用的扩展字段；仅当 Garmin 提供时才包含圈数和分段摘要，且可能包含精确路线/位置）或 `compact`（精简输出）。凭据及无关账号/社交标识会被过滤。 |
+| `GARMIN_ACTIVITY_DETAIL` | ❌ | `full`（默认，保留活动列表中可用的扩展字段；仅当 Garmin 提供时才包含圈数和分段摘要，过滤结构化坐标与路线）或 `compact`（精简输出）。凭据及无关账号/社交标识会被过滤。 |
 
 > \* 浏览器 Connect 读取数据时，`GARMIN_PASSWORD`、`GARMIN_SESSION_TOKEN`、
 > `GARMIN_SESSION_TOKEN_FILE` 三选一即可；本机 Web、`auth:serve` 和独立 MCP
@@ -766,7 +771,7 @@ SQLite 工作区需使用 **Node 22.13 或更新版本**；Node 20.19+ 可使用
 
 ```bash
 # 无需全局安装，直接运行已发布版本：
-npx -y --package dsh-plugin-garmin-connect@0.1.22 garmin-connect-workspace open
+npx -y --package dsh-plugin-garmin-connect@0.1.23 garmin-connect-workspace open
 # 或已全局安装插件时：
 garmin-connect-workspace open
 # 本机有多个工作区时，显式选择：
@@ -807,7 +812,7 @@ MCP 可使用以下启动配置：
 `--data-directory <path>` 用于选择存储目录。该模式不需要旧的 `GARMIN_USERNAME`
 或密码环境变量。
 
-共享连接提供 31 个工具：原有 29 个 Garmin 工具，以及 `list_garmin_accounts` 和
+共享连接提供 32 个工具：原有 30 个 Garmin 工具，以及 `list_garmin_accounts` 和
 `open_garmin_workspace`。先列出账号，再将稳定的 `accountId` 传给数据工具，例如
 `{"accountId":"legacy-cn","limit":5}`。多个账号时省略该参数会提示选择，不会默认
 读取某一个账号。账号列表工具不返回邮箱或凭据。`open_garmin_workspace` 只返回一条
@@ -1101,9 +1106,9 @@ Claude Desktop、Cursor、Windsurf、WorkBuddy 与 ZCode 的 JSON 示例会保�
 session 文件路径，但不会保存 session 内容、密码或 MFA 验证码。请限制配置文件权限，
 且不要提交它们。上面的 Codex 与 Claude Code 示例只转发路径变量。MCP 结果可能把睡眠、
 心率、体重、运动及位置数据送入所选模型的上下文；请检查客户端的数据处理设置。运动详情
-默认使用 `full`，可能包含精确路线/位置；如需减少输出，可在单次调用中选择 `compact`，
+默认使用 `full`，过滤结构化位置字段，活动标题仍可能包含地名。如需减少输出，可在单次调用中选择 `compact`，
 或设置 `GARMIN_ACTIVITY_DETAIL=compact`。FIT 二进制与完整本地/账号路径
-仍留在 MCP 主机；只有活动 ID、文件名、大小和 hash 会进入模型上下文。请按自己配置的
+仍留在 MCP 主机。显式导出文件时只有活动 ID、文件名、大小和 hash 会进入模型上下文。请按自己配置的
 父目录和文档中的账号目录规则定位文件。
 
 使用 npm `0.1.5` 或之后版本时，可以把本地的 `node …/lib/mcp.js` 替换为：
@@ -1124,11 +1129,11 @@ node lib/mcp.js
 ```
 
 使用 Connect 网页会话账号时，旧版单账号 MCP 保留
-**29 个工具及相同的数据和日期语义**：
-原有 10 个工具、4 个课表管理工具、前述 13 个恢复与训练工具，以及
-2 个血氧与呼吸单日读取工具。Personal MCP 提供前述 **15 个兼容工具**，配置方式见
+**30 个工具及相同的数据和日期语义**：
+原有 10 个工具、FIT 分圈分析、4 个课表管理工具、前述 13 个恢复与训练工具，以及
+2 个血氧与呼吸单日读取工具。Personal MCP 提供前述 **16 个兼容工具**，配置方式见
 [官方 Personal API](#官方-personal-api0119-新增)。旧版独立 MCP 每个进程使用配置的账号，
-Harness 注册 30 个工具并支持工具级 `account` 选择，共享工作区 MCP 注册 31 个工具并使用
+Harness 注册 31 个工具并支持工具级 `account` 选择，共享工作区 MCP 注册 32 个工具并使用
 `accountId`。任何 AI 可调用工具都不接收密码/MFA，也不导出 Session Token；浏览器认证
 通过对话之外的本机 URL elicitation 完成，完成后由用户重试原工具。
 
@@ -1349,7 +1354,7 @@ node scripts/check-health-release.cjs \
 ```
 
 五个参数均必填，路径须为绝对路径，报告目标文件须尚不存在。脚本通过编译后的插件
-使用真实 DI 认证和 Garmin 只读请求，执行 DSH 注册的工具；随后校验 MCP 共 29 个
+使用真实 DI 认证和 Garmin 只读请求，执行 DSH 注册的工具；随后校验 MCP 共 30 个
 工具，通过内存 MCP 连接调用 15 个健康与训练工具，检查结果一致性与缓存复用，并回归个人
 资料、运动记录和睡眠工具。原始响应仅留在内存，终端与报告只输出状态、结构/数量及
 请求元信息。该检查不覆盖 Harness 桌面 UI，也不会重新发起浏览器登录；任一检查
@@ -1383,7 +1388,7 @@ src/
 │   ├── running-skills.ts  # 8 种课型 + 4 套精简训练理念
 │   └── workout-schema.ts  # 训练定义 → Garmin JSON 构建器
 ├── tools/
-│   └── index.ts      # 工具定义与注册（动态 Harness 注册 30 个）
+│   └── index.ts      # 工具定义与注册（动态 Harness 注册 31 个）
 └── utils/
     ├── errors.ts      # 安全错误输出与上游日志脱敏
     ├── cache.ts       # 内存 TTL/LRU 缓存与 single-flight 刷新

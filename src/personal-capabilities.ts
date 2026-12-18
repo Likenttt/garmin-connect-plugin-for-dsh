@@ -1,6 +1,6 @@
 /** Official Personal API coverage verified against the published OpenAPI. */
 export const PERSONAL_TOOL_NAMES: ReadonlySet<string> = new Set([
-  'get_garmin_activities', 'get_garmin_sleep', 'get_garmin_steps',
+  'get_garmin_activities', 'get_garmin_activity_splits', 'get_garmin_sleep', 'get_garmin_steps',
   'get_garmin_heart_rate', 'get_garmin_weight', 'get_garmin_profile',
   'download_garmin_activity_fit', 'get_running_skill_advice',
   'get_garmin_spo2', 'get_garmin_respiration', 'get_garmin_hrv',

@@ -118,7 +118,6 @@ describe('Format Utils', () => {
         elevationLossMeters: 12.3,
         averageCadence: 165,
         steps: 4321,
-        locationName: 'Riverside'
       })
       // Non-sensitive raw keys survive alongside normalized ones.
       expect(formatted.distance).toBe(5000.123)
@@ -130,6 +129,12 @@ describe('Format Utils', () => {
       const formatted = formatActivity({
         activityId: 123,
         startLatitude: 31.23,
+        activityUUID: 'private-id',
+        userProfileId: 1,
+        splitSummaries: [{ end_longitude: 100, avgPower: 211, startPositionLat: 17 }],
+        route: { points: [[1, 2]] },
+        trackPoints: [{ lat: 12, lng: 32 }],
+        summaryDTO: { encodedPolyline: 'route', userName: 'runner', distance: 15 },
         locationName: 'Riverside',
         ownerId: 42,
         ownerFullName: 'Private Runner',
@@ -140,8 +145,11 @@ describe('Format Utils', () => {
         },
       }, 'full')
 
-      expect(formatted.startLatitude).toBe(31.23)
-      expect(formatted.locationName).toBe('Riverside')
+      for (const key of ['startLatitude', 'locationName', 'activityUUID', 'userProfileId', 'route', 'trackPoints']) {
+        expect(formatted).not.toHaveProperty(key)
+      }
+      expect(formatted.splitSummaries).toEqual([{ avgPower: 211 }])
+      expect(formatted.summaryDTO).toEqual({ distance: 15 })
       expect(formatted.ownerId).toBeUndefined()
       expect(formatted.ownerFullName).toBeUndefined()
       expect(formatted.activityLikeAuthors).toBeUndefined()

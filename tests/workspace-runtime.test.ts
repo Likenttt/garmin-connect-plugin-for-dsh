@@ -161,3 +161,41 @@ it('accepts only exact loopback origins and rejects public, credentialed and pat
     expect(isWorkspaceOrigin(value)).toBe(false)
   }
 })
+
+it('keeps FIT lap metrics and removes private fields nested in a workspace review', async () => {
+  const descriptor = await workspace()
+  const owner = await lease(descriptor)
+  await owner.publish({ origin: 'http://127.0.0.1:8817', accessToken: 'a'.repeat(48) })
+  const lap = { lap: 1, distanceMeters: 1000, averageHeartRate: 149, pacePerKm: '4:55' }
+  const report = { status: 'ok', source: 'fit', activityId: 42 }
+  const fetchRequest: typeof fetch = async url => {
+    const result = String(url).endsWith('/internal/health') ? { success: true, instanceId: owner.instanceId }
+      : [{ id: 42, fitSplits: { ...report, accountId: 'private', laps: [
+          { ...lap, startPositionLat: 12, accessToken: 'secret', endLongitude: 44 },
+        ] } }]
+    return new Response(JSON.stringify(result))
+  }
+  const connection = await connectWorkspace(descriptor, { fetch: fetchRequest })
+  try {
+    await expect(connection.invokeTool('get_garmin_activities', { limit: 1, detail: 'full' }))
+      .resolves.toEqual([{ id: 42, fitSplits: { ...report, laps: [lap] } }])
+  } finally { await connection.close() }
+})
+
+it('filters legacy workspace locations and identifies an owner without FIT split support', async () => {
+  const descriptor = await workspace()
+  const owner = await lease(descriptor)
+  await owner.publish({ origin: 'http://127.0.0.1:8817', accessToken: 'a'.repeat(48) })
+  const fetchRequest: typeof fetch = async url => {
+    const result = String(url).endsWith('/internal/health') ? { success: true, instanceId: owner.instanceId }
+      : String(url).endsWith('get_garmin_activities') ? [{ id: 42, endLongitude: 14, averageHR: 139 }]
+      : { error: true, message: 'Unknown Garmin tool.' }
+    return new Response(JSON.stringify(result))
+  }
+  const connection = await connectWorkspace(descriptor, { fetch: fetchRequest })
+  await expect(connection.invokeTool('get_garmin_activities', {})).resolves.toEqual([{ id: 42, averageHR: 139 }])
+  await expect(connection.invokeTool('get_garmin_activity_splits', { activityId: 42 })).resolves.toMatchObject({
+    error: true, message: expect.stringContaining('restart'),
+  })
+  await connection.close()
+})

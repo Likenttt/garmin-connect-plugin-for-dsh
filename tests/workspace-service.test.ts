@@ -82,7 +82,7 @@ itWithSqlite('shares notes with a second adapter while retaining note and accoun
 it('uses one live catalog for account tools, connection checks and later account changes', async () => {
   const a = account('account-a'), b = { ...account('account-b'), slot: 2 }
   const f = await fixture([a])
-  expect(f.service.tools).toHaveLength(30)
+  expect(f.service.tools).toHaveLength(31)
   expect(f.service.tools.map(tool => tool.name)).toContain('list_garmin_accounts')
   expect(await f.service.call('members', {})).toMatchObject({ members: [{ accountId: a.accountId, status: 'unknown' }] })
   expect(a.client.getUserProfile).not.toHaveBeenCalled()

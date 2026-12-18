@@ -312,7 +312,7 @@ export const Config = z.object({
       ['compact', 'full'] as const,
       'full',
     ))
-    .description('Activity detail: full by default with available expanded fitness/location fields and private fields filtered; compact for a smaller response. Env: GARMIN_ACTIVITY_DETAIL'),
+    .description('Activity detail: full by default with expanded fitness data and structured location fields filtered; compact for a smaller response. Full with limit=1 reads FIT laps automatically. Env: GARMIN_ACTIVITY_DETAIL'),
 
   fitDownloadDir: z.string()
     .default('')

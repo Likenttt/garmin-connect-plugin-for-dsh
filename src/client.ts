@@ -32,6 +32,7 @@ import {
 } from './workout-management'
 import {
   GARMIN_BROWSER_AUTH_COMMAND,
+  GarminAccountChangedError,
   GarminAuthenticationRequiredError,
   type GarminAuthenticationRequiredReason,
   PublicToolError,
@@ -1387,7 +1388,7 @@ function validHttpStatus(value: unknown): number | undefined {
 }
 
 function authenticationChangedError(): PublicToolError {
-  return new PublicToolError(
+  return new GarminAccountChangedError(
     'Garmin authentication changed while the request was in flight; retry the request',
   )
 }

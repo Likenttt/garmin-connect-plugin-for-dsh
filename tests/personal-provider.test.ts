@@ -134,7 +134,7 @@ describe('Personal API provider integration', () => {
     await Promise.all([server.connect(serverTransport), peer.connect(clientTransport)])
     try {
       const result = await peer.listTools()
-      expect(PERSONAL_TOOL_NAMES.size).toBe(15)
+      expect(PERSONAL_TOOL_NAMES.size).toBe(16)
       expect(result.tools.map(tool => tool.name).sort()).toEqual([...PERSONAL_TOOL_NAMES].sort())
       for (const name of ['create_garmin_workout', 'schedule_garmin_workout', 'delete_garmin_workout', 'unschedule_garmin_workout']) {
         expect(result.tools.map(tool => tool.name)).not.toContain(name)
@@ -152,7 +152,7 @@ describe('Personal API provider integration', () => {
     registerTools({ logger: { info: jest.fn() }, tools: { register: (value: { name: string }) => definitions.push(value.name) } } as any, [{
       accountId: 'personal-test', slot: 1, region: 'cn', configured: true, config, client: fixture().client,
     }])
-    expect(definitions).toHaveLength(15)
+    expect(definitions).toHaveLength(16)
     expect(definitions.sort()).toEqual([...PERSONAL_TOOL_NAMES].sort())
     for (const name of ['create_garmin_workout', 'schedule_garmin_workout', 'delete_garmin_workout', 'unschedule_garmin_workout']) {
       expect(definitions).not.toContain(name)

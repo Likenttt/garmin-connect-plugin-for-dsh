@@ -162,7 +162,9 @@ async function readZipFile(zipPath: string): Promise<Uint8Array> {
   }
 }
 
-async function loadZip(options: ExportFitFromZipOptions): Promise<Uint8Array> {
+type ZipSource = Pick<ExportFitFromZipOptions, 'zipPath' | 'zipBuffer'>
+
+async function loadZip(options: ZipSource): Promise<Uint8Array> {
   const hasPath = options.zipPath !== undefined
   const hasBuffer = options.zipBuffer !== undefined
   if (hasPath === hasBuffer) {
@@ -416,6 +418,12 @@ async function writeExclusive(outputPath: string, fitData: Uint8Array): Promise<
   }
 }
 
+export async function readFitFromZip(options: ZipSource): Promise<Buffer> {
+  const fitData = extractUniqueFit(await loadZip(options))
+  validateFitIntegrity(fitData)
+  return fitData
+}
+
 /**
  * Extract one Garmin FIT file from a bounded ZIP archive and save it locally.
  * ZIP entry names are never used for the destination path, and existing files
@@ -428,9 +436,7 @@ export async function exportFitFromZip(
     throw new FitExportError('INVALID_ACTIVITY_ID', 'The Garmin activity ID must be a positive integer.')
   }
 
-  const zipData = await loadZip(options)
-  const fitData = extractUniqueFit(zipData)
-  validateFitIntegrity(fitData)
+  const fitData = await readFitFromZip(options)
   const sha256 = createHash('sha256').update(fitData).digest('hex')
 
   const privateOutputDir = await preparePrivateDirectory(options.outputDir)
